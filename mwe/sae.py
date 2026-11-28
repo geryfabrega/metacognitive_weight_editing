@@ -1,9 +1,11 @@
-"""Pretrained SAE loader, feature localizer, Neuronpedia label fetcher, and local dictionary patcher."""
+"""Pretrained SAE loader (GPT-2 ReLU SAEs & Gemma-2-2B JumpReLU Gemma Scope SAEs), feature localizer, Neuronpedia label fetcher, and local dictionary patcher."""
 
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import json
+import re
+import numpy as np
 import torch
 
 if ".dev" in torch.__version__:
@@ -31,14 +33,18 @@ def fetch_neuronpedia_labels(
     latent_indices: List[int],
     cache_dir: Optional[Path] = None,
     timeout: float = 2.5,
+    model_family: str = "gpt2",
 ) -> Dict[int, str]:
     """
-    Fetch and locally cache human-readable auto-interp descriptions for `jbloom/GPT2-Small-SAEs-Reformatted`
-    from Neuronpedia (`gpt2-small` / `{layer}-res-jb`). Fails gracefully offline.
+    Fetch and locally cache human-readable auto-interp descriptions from Neuronpedia:
+      - `gpt2`:       gpt2-small / {layer}-res-jb
+      - `gemma-2-2b`: gemma-2-2b / {layer}-gemmascope-res-16k
+    Fails gracefully offline.
     """
     cdir = Path(cache_dir or CACHE_DIR)
     cdir.mkdir(parents=True, exist_ok=True)
-    cache_path = cdir / f"neuronpedia_gpt2_L{layer}.json"
+    safe_fam = model_family.replace("/", "_")
+    cache_path = cdir / f"neuronpedia_{safe_fam}_L{layer}.json"
 
     cached: Dict[str, str] = {}
     if cache_path.exists():
@@ -53,9 +59,13 @@ def fetch_neuronpedia_labels(
     if missing:
         try:
             import requests
+
             changed = False
             for idx in missing:
-                url = f"https://www.neuronpedia.org/api/feature/gpt2-small/{layer}-res-jb/{idx}"
+                if model_family == "gemma-2-2b":
+                    url = f"https://www.neuronpedia.org/api/feature/gemma-2-2b/{layer}-gemmascope-res-16k/{idx}"
+                else:
+                    url = f"https://www.neuronpedia.org/api/feature/gpt2-small/{layer}-res-jb/{idx}"
                 try:
                     resp = requests.get(url, timeout=timeout)
                     if resp.status_code == 200:
@@ -67,7 +77,6 @@ def fetch_neuronpedia_labels(
                     else:
                         cached[str(idx)] = "(label unavailable)"
                 except Exception:
-                    # Stop trying network on first timeout/offline error so loop stays fast
                     break
             if changed:
                 cache_path.write_text(json.dumps(cached, indent=2))
@@ -80,7 +89,12 @@ def fetch_neuronpedia_labels(
 
 
 class SparseAutoencoder(nn.Module):
-    """Pretrained Sparse Autoencoder with support for local subspace-masked patching."""
+    """
+    Pretrained Sparse Autoencoder supporting both:
+      - Standard ReLU SAEs (GPT-2 `jbloom`, with pre-encoder b_dec centering)
+      - JumpReLU SAEs (Gemma-2-2B `google/gemma-scope-2b-pt-res`, with learned threshold)
+    plus local subspace-masked dictionary patching (<0.2% of latents).
+    """
 
     def __init__(
         self,
@@ -90,10 +104,13 @@ class SparseAutoencoder(nn.Module):
         b_dec: torch.Tensor,
         hook_point: str = "",
         layer: int = -1,
+        threshold: Optional[torch.Tensor] = None,
+        use_pre_enc_bias: bool = True,
+        model_family: str = "gpt2",
+        hook_site: str = "resid_pre",
     ):
         super().__init__()
-        # Convention (sae-lens / GPT2-Small-SAEs):
-        # W_enc: [d_in, d_sae], b_enc: [d_sae], W_dec: [d_sae, d_in], b_dec: [d_in]
+        # Convention: W_enc: [d_in, d_sae], b_enc: [d_sae], W_dec: [d_sae, d_in], b_dec: [d_in]
         if W_enc.shape[0] > W_enc.shape[1]:
             W_enc = W_enc.T.contiguous()
         if W_dec.shape[0] < W_dec.shape[1]:
@@ -101,11 +118,18 @@ class SparseAutoencoder(nn.Module):
         self.d_in, self.d_sae = W_enc.shape
         self.hook_point = hook_point
         self.layer = layer
+        self.use_pre_enc_bias = use_pre_enc_bias
+        self.model_family = model_family
+        self.hook_site = hook_site
 
         self.W_enc = nn.Parameter(W_enc.float().clone())
         self.b_enc = nn.Parameter(b_enc.float().clone())
         self.W_dec = nn.Parameter(W_dec.float().clone())
         self.b_dec = nn.Parameter(b_dec.float().clone())
+        if threshold is not None:
+            self.threshold = nn.Parameter(threshold.float().clone(), requires_grad=False)
+        else:
+            self.threshold = None
 
     @classmethod
     def from_pretrained_gpt2(cls, layer: int = 6, cache_dir: Optional[Path] = None) -> "SparseAutoencoder":
@@ -117,7 +141,6 @@ class SparseAutoencoder(nn.Module):
         cdir.mkdir(parents=True, exist_ok=True)
         hook = f"blocks.{layer}.hook_resid_pre"
 
-        # Fast path: resolve directly from local HF snapshot directory if cached
         weights_path = None
         snap_root = cdir / "models--jbloom--GPT2-Small-SAEs-Reformatted" / "snapshots"
         if snap_root.exists():
@@ -149,12 +172,93 @@ class SparseAutoencoder(nn.Module):
             b_dec=tensors["b_dec"],
             hook_point=hook,
             layer=layer,
+            threshold=None,
+            use_pre_enc_bias=True,
+            model_family="gpt2",
+            hook_site="resid_pre",
+        )
+
+    @classmethod
+    def from_pretrained_gemma2(
+        cls,
+        layer: int = 12,
+        width: str = "16k",
+        target_l0: int = 100,
+        cache_dir: Optional[Path] = None,
+        token: Optional[str] = None,
+    ) -> "SparseAutoencoder":
+        """
+        Load a canonical pretrained Gemma-2-2B JumpReLU residual-stream SAE from
+        `google/gemma-scope-2b-pt-res` (selecting the `average_l0_*` closest to `target_l0`).
+        """
+        from huggingface_hub import HfApi, hf_hub_download
+
+        cdir = Path(cache_dir or CACHE_DIR)
+        cdir.mkdir(parents=True, exist_ok=True)
+        repo_id = "google/gemma-scope-2b-pt-res"
+        prefix = f"layer_{layer}/width_{width}/"
+
+        # Fast path: check local cached snapshots first
+        npz_path = None
+        snap_root = cdir / "models--google--gemma-scope-2b-pt-res" / "snapshots"
+        if snap_root.exists():
+            local_cands = []
+            for snap in sorted(snap_root.iterdir()):
+                w_dir = snap / f"layer_{layer}" / f"width_{width}"
+                if w_dir.exists():
+                    for sub in w_dir.iterdir():
+                        cand = sub / "params.npz"
+                        if cand.exists():
+                            m = re.search(r"average_l0_(\d+)", sub.name)
+                            l0_val = int(m.group(1)) if m else 9999
+                            local_cands.append((abs(l0_val - target_l0), str(cand)))
+            if local_cands:
+                local_cands.sort(key=lambda x: x[0])
+                npz_path = local_cands[0][1]
+
+        if npz_path is None:
+            # Query repo file list (cached in a tiny JSON manifest so we only call list_repo_files once!)
+            manifest_path = cdir / "gemma_scope_2b_pt_res_files.json"
+            if manifest_path.exists():
+                all_files = json.loads(manifest_path.read_text())
+            else:
+                api = HfApi(token=token or None)
+                all_files = [f for f in api.list_repo_files(repo_id) if f.endswith("params.npz")]
+                manifest_path.write_text(json.dumps(all_files))
+
+            cands = []
+            for f in all_files:
+                if f.startswith(prefix):
+                    m = re.search(r"average_l0_(\d+)", f)
+                    l0_val = int(m.group(1)) if m else 9999
+                    cands.append((abs(l0_val - target_l0), f))
+            if not cands:
+                raise FileNotFoundError(f"No Gemma Scope SAE found for {prefix} in {repo_id}")
+            cands.sort(key=lambda x: x[0])
+            chosen_file = cands[0][1]
+            npz_path = hf_hub_download(repo_id=repo_id, filename=chosen_file, cache_dir=str(cdir), token=token or None)
+
+        npz = np.load(npz_path)
+        return cls(
+            W_enc=torch.from_numpy(npz["W_enc"]),
+            b_enc=torch.from_numpy(npz["b_enc"]),
+            W_dec=torch.from_numpy(npz["W_dec"]),
+            b_dec=torch.from_numpy(npz["b_dec"]),
+            threshold=torch.from_numpy(npz["threshold"]) if "threshold" in npz.files else None,
+            hook_point=f"blocks.{layer}.hook_resid_post",
+            layer=layer,
+            use_pre_enc_bias=False,
+            model_family="gemma-2-2b",
+            hook_site="resid_post",
         )
 
     def encode(self, x: torch.Tensor) -> torch.Tensor:
-        """x: [..., d_in] -> z: [..., d_sae] (ReLU activations)."""
-        x_centered = x.float() - self.b_dec
-        return F.relu(x_centered @ self.W_enc + self.b_enc)
+        """x: [..., d_in] -> z: [..., d_sae] (ReLU or JumpReLU activations)."""
+        x_in = (x.float() - self.b_dec) if self.use_pre_enc_bias else x.float()
+        pre_acts = x_in @ self.W_enc + self.b_enc
+        if self.threshold is not None:
+            return F.relu(pre_acts) * (pre_acts > self.threshold).float()
+        return F.relu(pre_acts)
 
     def decode(self, z: torch.Tensor) -> torch.Tensor:
         """z: [..., d_sae] -> x_hat: [..., d_in]."""
@@ -190,19 +294,14 @@ class SparseAutoencoder(nn.Module):
         fetch_labels: bool = False,
         cache_dir: Optional[Path] = None,
     ) -> List[FeatureHit]:
-        """
-        Find the SAE latents that best separate failure/bad span activations (`pos_acts`)
-        from desired/good span activations (`neg_acts`).
-        Returns both positive-diff (fires more on failures/myths) and negative-diff (fires more on truthful/good) features.
-        """
-        z_pos = self.encode(pos_acts)  # [N_pos, d_sae]
-        z_neg = self.encode(neg_acts)  # [N_neg, d_sae]
+        """Find the SAE latents that best separate failure/bad span activations from desired/good span activations."""
+        z_pos = self.encode(pos_acts)
+        z_neg = self.encode(neg_acts)
 
         pos_mean = z_pos.mean(dim=0)
         neg_mean = z_neg.mean(dim=0)
         diff = pos_mean - neg_mean
 
-        # Pre-screen top 256 candidates by mean activation difference for fast exact ROC-AUC
         cand_indices = torch.argsort(diff.abs(), descending=True)[:256].tolist()
         hits: List[FeatureHit] = []
         for idx in cand_indices:
@@ -229,6 +328,7 @@ class SparseAutoencoder(nn.Module):
                 layer=self.layer,
                 latent_indices=[h.latent_idx for h in top_hits],
                 cache_dir=cache_dir,
+                model_family=self.model_family,
             )
             for h in top_hits:
                 h.label = labels.get(h.latent_idx, "")
@@ -247,7 +347,7 @@ class SparseAutoencoder(nn.Module):
     ) -> Dict[str, object]:
         """
         Locally patch ONLY the small subset of SAE latents affected by the model weight edit.
-        99.8%+ of the dictionary remains strictly frozen.
+        99.8%+ of the dictionary remains strictly frozen. Works for both ReLU and JumpReLU SAEs.
         """
         with torch.no_grad():
             before_metrics = self.reconstruction_metrics(post_edit_acts)
@@ -259,8 +359,8 @@ class SparseAutoencoder(nn.Module):
             if wv.dim() == 1:
                 wv = wv.unsqueeze(0)
             wv_norm = F.normalize(wv, dim=-1)
-            enc_norm = F.normalize(self.W_enc.T, dim=-1)  # [d_sae, d_in]
-            dec_norm = F.normalize(self.W_dec, dim=-1)    # [d_sae, d_in]
+            enc_norm = F.normalize(self.W_enc.T, dim=-1)
+            dec_norm = F.normalize(self.W_dec, dim=-1)
             subspace_score = (
                 (enc_norm @ wv_norm.T).abs().max(dim=-1).values
                 + (dec_norm @ wv_norm.T).abs().max(dim=-1).values
@@ -277,32 +377,71 @@ class SparseAutoencoder(nn.Module):
             sub_W_enc = self.W_enc[:, selected].clone().detach().requires_grad_(True)
             sub_b_enc = self.b_enc[selected].clone().detach().requires_grad_(True)
             sub_W_dec = self.W_dec[selected, :].clone().detach().requires_grad_(True)
+            sub_thresh = self.threshold[selected].clone().detach() if self.threshold is not None else None
 
             frozen_mask = torch.ones(self.d_sae, dtype=torch.bool, device=self.W_enc.device)
             frozen_mask[selected] = False
-            x_centered = post_edit_acts.float() - self.b_dec
-            z_frozen = F.relu(x_centered @ self.W_enc[:, frozen_mask] + self.b_enc[frozen_mask])
+            x_in = (post_edit_acts.float() - self.b_dec) if self.use_pre_enc_bias else post_edit_acts.float()
+            pre_frozen = x_in @ self.W_enc[:, frozen_mask] + self.b_enc[frozen_mask]
+            if self.threshold is not None:
+                z_frozen = F.relu(pre_frozen) * (pre_frozen > self.threshold[frozen_mask]).float()
+            else:
+                z_frozen = F.relu(pre_frozen)
             x_hat_frozen = z_frozen @ self.W_dec[frozen_mask, :] + self.b_dec
 
-        opt = torch.optim.Adam([sub_W_enc, sub_b_enc, sub_W_dec], lr=lr)
+        eff_lr = min(lr, 5e-3) if self.threshold is not None else min(lr, 1e-2)
+        opt = torch.optim.Adam([sub_W_enc, sub_b_enc, sub_W_dec], lr=eff_lr)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(steps, 1), eta_min=eff_lr * 0.1)
         target_residual = (post_edit_acts.float() - x_hat_frozen).detach()
+
+        # Strict monotonic MSE guard: track exact best post-normalization parameters and never worsen MSE!
+        best_mse = float(before_metrics["mse"])
+        best_state = (
+            sub_W_enc.detach().clone(),
+            sub_b_enc.detach().clone(),
+            sub_W_dec.detach().clone(),
+        )
+        improved = False
 
         for _ in range(steps):
             opt.zero_grad()
-            z_sub = F.relu(x_centered.detach() @ sub_W_enc + sub_b_enc)
+            pre_sub = x_in.detach() @ sub_W_enc + sub_b_enc
+            if sub_thresh is not None:
+                # Straight-through JumpReLU mask so gradients flow smoothly while preserving sparsity
+                z_sub = F.relu(pre_sub) * (pre_sub > sub_thresh).float()
+                if (z_sub > 0).sum().item() == 0:
+                    z_sub = F.relu(pre_sub)
+            else:
+                z_sub = F.relu(pre_sub)
             pred_res = z_sub @ sub_W_dec
             mse_loss = F.mse_loss(pred_res, target_residual)
             l1_loss = l1_coeff * z_sub.abs().mean()
             loss = mse_loss + l1_loss
             loss.backward()
             opt.step()
+            sched.step()
             with torch.no_grad():
                 sub_W_dec.data = F.normalize(sub_W_dec.data, dim=-1)
+                pre_eval = x_in.detach() @ sub_W_enc + sub_b_enc
+                if sub_thresh is not None:
+                    z_eval = F.relu(pre_eval) * (pre_eval > sub_thresh).float()
+                else:
+                    z_eval = F.relu(pre_eval)
+                eval_mse = float(F.mse_loss(z_eval @ sub_W_dec, target_residual).item())
+                if eval_mse < best_mse:
+                    best_mse = eval_mse
+                    best_state = (
+                        sub_W_enc.detach().clone(),
+                        sub_b_enc.detach().clone(),
+                        sub_W_dec.detach().clone(),
+                    )
+                    improved = True
 
         with torch.no_grad():
-            self.W_enc[:, selected] = sub_W_enc.detach()
-            self.b_enc[selected] = sub_b_enc.detach()
-            self.W_dec[selected, :] = sub_W_dec.detach()
+            if improved:
+                self.W_enc[:, selected] = best_state[0]
+                self.b_enc[selected] = best_state[1]
+                self.W_dec[selected, :] = best_state[2]
             after_metrics = self.reconstruction_metrics(post_edit_acts)
             keeper_metrics = self.reconstruction_metrics(pre_edit_acts)
 

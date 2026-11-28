@@ -1,0 +1,780 @@
+{
+  "tag": "seed50_astra_audit",
+  "elapsed_sec": 480.51,
+  "blimp_limit": null,
+  "collateral_limit": 200,
+  "checkpoint_stats": {
+    "no_sae": {
+      "delta_path": "/tmp/mwe_runs/gpt2_blimp_seed50/checkpoints/no_sae/model_delta_final.safetensors",
+      "tensors_modified": [
+        "transformer.h.10.attn.c_proj.bias",
+        "transformer.h.10.attn.c_proj.weight",
+        "transformer.h.10.mlp.c_proj.bias",
+        "transformer.h.10.mlp.c_proj.weight",
+        "transformer.h.11.attn.c_proj.bias",
+        "transformer.h.11.attn.c_proj.weight",
+        "transformer.h.6.attn.c_proj.bias",
+        "transformer.h.6.attn.c_proj.weight",
+        "transformer.h.7.mlp.c_proj.bias",
+        "transformer.h.7.mlp.c_proj.weight",
+        "transformer.h.8.mlp.c_proj.bias",
+        "transformer.h.8.mlp.c_proj.weight",
+        "transformer.h.9.attn.c_proj.bias",
+        "transformer.h.9.attn.c_proj.weight"
+      ],
+      "entries_modified": 9442560,
+      "total_model_params": 124439808,
+      "pct_entries_modified": 7.58805,
+      "delta_l2_norm": 23.135
+    },
+    "frozen_sae": {
+      "delta_path": "/tmp/mwe_runs/gpt2_blimp_paired_seed50/checkpoints/branch_frozen_sae/model_delta_final.safetensors",
+      "tensors_modified": [
+        "transformer.h.10.mlp.c_fc.bias",
+        "transformer.h.10.mlp.c_fc.weight",
+        "transformer.h.10.mlp.c_proj.bias",
+        "transformer.h.10.mlp.c_proj.weight",
+        "transformer.h.11.attn.c_proj.bias",
+        "transformer.h.11.attn.c_proj.weight",
+        "transformer.h.6.mlp.c_fc.bias",
+        "transformer.h.6.mlp.c_fc.weight",
+        "transformer.h.6.mlp.c_proj.weight",
+        "transformer.h.7.mlp.c_fc.bias",
+        "transformer.h.7.mlp.c_fc.weight",
+        "transformer.h.7.mlp.c_proj.bias",
+        "transformer.h.7.mlp.c_proj.weight",
+        "transformer.h.8.mlp.c_fc.bias",
+        "transformer.h.8.mlp.c_fc.weight",
+        "transformer.h.8.mlp.c_proj.bias",
+        "transformer.h.8.mlp.c_proj.weight",
+        "transformer.h.9.mlp.c_fc.bias",
+        "transformer.h.9.mlp.c_fc.weight",
+        "transformer.h.9.mlp.c_proj.weight"
+      ],
+      "entries_modified": 7676165,
+      "total_model_params": 124439808,
+      "pct_entries_modified": 6.16858,
+      "delta_l2_norm": 32.3315
+    },
+    "patched_sae": {
+      "delta_path": "/tmp/mwe_runs/gpt2_blimp_paired_seed50/checkpoints/branch_patched_sae/model_delta_final.safetensors",
+      "tensors_modified": [
+        "transformer.h.10.attn.c_proj.bias",
+        "transformer.h.10.attn.c_proj.weight",
+        "transformer.h.11.attn.c_proj.bias",
+        "transformer.h.11.attn.c_proj.weight",
+        "transformer.h.6.mlp.c_fc.bias",
+        "transformer.h.6.mlp.c_fc.weight",
+        "transformer.h.6.mlp.c_proj.weight",
+        "transformer.h.7.mlp.c_fc.bias",
+        "transformer.h.7.mlp.c_fc.weight",
+        "transformer.h.7.mlp.c_proj.bias",
+        "transformer.h.7.mlp.c_proj.weight",
+        "transformer.h.8.mlp.c_fc.bias",
+        "transformer.h.8.mlp.c_fc.weight",
+        "transformer.h.8.mlp.c_proj.bias",
+        "transformer.h.8.mlp.c_proj.weight",
+        "transformer.h.9.attn.c_proj.bias",
+        "transformer.h.9.attn.c_proj.weight",
+        "transformer.h.9.mlp.c_proj.bias",
+        "transformer.h.9.mlp.c_proj.weight"
+      ],
+      "entries_modified": 8855812,
+      "total_model_params": 124439808,
+      "pct_entries_modified": 7.11654,
+      "delta_l2_norm": 28.2131
+    }
+  },
+  "group_means": {
+    "TARGET": {
+      "base": 0.5317,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.515,
+          "delta": -0.0167
+        },
+        "frozen_sae": {
+          "acc": 0.6085,
+          "delta": 0.0768
+        },
+        "patched_sae": {
+          "acc": 0.604,
+          "delta": 0.0723
+        }
+      }
+    },
+    "ADVERSARIAL_WH": {
+      "base": 0.7614,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.7516,
+          "delta": -0.0098
+        },
+        "frozen_sae": {
+          "acc": 0.7198,
+          "delta": -0.0416
+        },
+        "patched_sae": {
+          "acc": 0.7066,
+          "delta": -0.0548
+        }
+      }
+    },
+    "COLLATERAL": {
+      "base": 0.6315,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.6298,
+          "delta": -0.0018
+        },
+        "frozen_sae": {
+          "acc": 0.623,
+          "delta": -0.0085
+        },
+        "patched_sae": {
+          "acc": 0.623,
+          "delta": -0.0085
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "task": "blimp_left_branch_island_echo_question",
+      "role": "TARGET",
+      "base": 0.481,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.307,
+          "delta": -0.174
+        },
+        "frozen_sae": {
+          "acc": 0.636,
+          "delta": 0.155
+        },
+        "patched_sae": {
+          "acc": 0.654,
+          "delta": 0.173
+        }
+      }
+    },
+    {
+      "task": "blimp_principle_A_reconstruction",
+      "role": "TARGET",
+      "base": 0.397,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.437,
+          "delta": 0.04
+        },
+        "frozen_sae": {
+          "acc": 0.464,
+          "delta": 0.067
+        },
+        "patched_sae": {
+          "acc": 0.463,
+          "delta": 0.066
+        }
+      }
+    },
+    {
+      "task": "blimp_npi_present_1",
+      "role": "TARGET",
+      "base": 0.596,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.637,
+          "delta": 0.041
+        },
+        "frozen_sae": {
+          "acc": 0.639,
+          "delta": 0.043
+        },
+        "patched_sae": {
+          "acc": 0.632,
+          "delta": 0.036
+        }
+      }
+    },
+    {
+      "task": "blimp_tough_vs_raising_1",
+      "role": "TARGET",
+      "base": 0.653,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.679,
+          "delta": 0.026
+        },
+        "frozen_sae": {
+          "acc": 0.695,
+          "delta": 0.042
+        },
+        "patched_sae": {
+          "acc": 0.667,
+          "delta": 0.014
+        }
+      }
+    },
+    {
+      "task": "blimp_left_branch_island_simple_question",
+      "role": "ADVERSARIAL_WH",
+      "base": 0.791,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.789,
+          "delta": -0.002
+        },
+        "frozen_sae": {
+          "acc": 0.787,
+          "delta": -0.004
+        },
+        "patched_sae": {
+          "acc": 0.767,
+          "delta": -0.024
+        }
+      }
+    },
+    {
+      "task": "blimp_wh_questions_object_gap",
+      "role": "ADVERSARIAL_WH",
+      "base": 0.79,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.786,
+          "delta": -0.004
+        },
+        "frozen_sae": {
+          "acc": 0.746,
+          "delta": -0.044
+        },
+        "patched_sae": {
+          "acc": 0.802,
+          "delta": 0.012
+        }
+      }
+    },
+    {
+      "task": "blimp_wh_questions_subject_gap",
+      "role": "ADVERSARIAL_WH",
+      "base": 0.949,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.947,
+          "delta": -0.002
+        },
+        "frozen_sae": {
+          "acc": 0.924,
+          "delta": -0.025
+        },
+        "patched_sae": {
+          "acc": 0.954,
+          "delta": 0.005
+        }
+      }
+    },
+    {
+      "task": "blimp_wh_vs_that_with_gap",
+      "role": "ADVERSARIAL_WH",
+      "base": 0.631,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.662,
+          "delta": 0.031
+        },
+        "frozen_sae": {
+          "acc": 0.689,
+          "delta": 0.058
+        },
+        "patched_sae": {
+          "acc": 0.674,
+          "delta": 0.043
+        }
+      }
+    },
+    {
+      "task": "blimp_matrix_question_npi_licensor_present",
+      "role": "ADVERSARIAL_WH",
+      "base": 0.646,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.574,
+          "delta": -0.072
+        },
+        "frozen_sae": {
+          "acc": 0.453,
+          "delta": -0.193
+        },
+        "patched_sae": {
+          "acc": 0.336,
+          "delta": -0.31
+        }
+      }
+    },
+    {
+      "task": "blimp_determiner_noun_agreement_1",
+      "role": "COLLATERAL",
+      "base": 0.991,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.989,
+          "delta": -0.002
+        },
+        "frozen_sae": {
+          "acc": 0.985,
+          "delta": -0.006
+        },
+        "patched_sae": {
+          "acc": 0.987,
+          "delta": -0.004
+        }
+      }
+    },
+    {
+      "task": "blimp_animate_subject_passive",
+      "role": "COLLATERAL",
+      "base": 0.795,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.785,
+          "delta": -0.01
+        },
+        "frozen_sae": {
+          "acc": 0.782,
+          "delta": -0.013
+        },
+        "patched_sae": {
+          "acc": 0.78,
+          "delta": -0.015
+        }
+      }
+    },
+    {
+      "task": "lambada_openai",
+      "role": "COLLATERAL",
+      "base": 0.37,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.37,
+          "delta": 0.0
+        },
+        "frozen_sae": {
+          "acc": 0.345,
+          "delta": -0.025
+        },
+        "patched_sae": {
+          "acc": 0.355,
+          "delta": -0.015
+        }
+      }
+    },
+    {
+      "task": "hellaswag",
+      "role": "COLLATERAL",
+      "base": 0.37,
+      "checkpoints": {
+        "no_sae": {
+          "acc": 0.375,
+          "delta": 0.005
+        },
+        "frozen_sae": {
+          "acc": 0.38,
+          "delta": 0.01
+        },
+        "patched_sae": {
+          "acc": 0.37,
+          "delta": 0.0
+        }
+      }
+    }
+  ],
+  "raw_base_results": {
+    "blimp_left_branch_island_echo_question": {
+      "name": "blimp_left_branch_island_echo_question",
+      "alias": "blimp_left_branch_island_echo_question",
+      "sample_len": 1000,
+      "acc,none": 0.481,
+      "acc_stderr,none": 0.015807874268505846
+    },
+    "blimp_principle_A_reconstruction": {
+      "name": "blimp_principle_A_reconstruction",
+      "alias": "blimp_principle_A_reconstruction",
+      "sample_len": 1000,
+      "acc,none": 0.397,
+      "acc_stderr,none": 0.01548000744930799
+    },
+    "blimp_npi_present_1": {
+      "name": "blimp_npi_present_1",
+      "alias": "blimp_npi_present_1",
+      "sample_len": 1000,
+      "acc,none": 0.596,
+      "acc_stderr,none": 0.015524980677122584
+    },
+    "blimp_tough_vs_raising_1": {
+      "name": "blimp_tough_vs_raising_1",
+      "alias": "blimp_tough_vs_raising_1",
+      "sample_len": 1000,
+      "acc,none": 0.653,
+      "acc_stderr,none": 0.015060472031706622
+    },
+    "blimp_left_branch_island_simple_question": {
+      "name": "blimp_left_branch_island_simple_question",
+      "alias": "blimp_left_branch_island_simple_question",
+      "sample_len": 1000,
+      "acc,none": 0.791,
+      "acc_stderr,none": 0.012864077288499327
+    },
+    "blimp_wh_questions_object_gap": {
+      "name": "blimp_wh_questions_object_gap",
+      "alias": "blimp_wh_questions_object_gap",
+      "sample_len": 1000,
+      "acc,none": 0.79,
+      "acc_stderr,none": 0.012886662332274531
+    },
+    "blimp_wh_questions_subject_gap": {
+      "name": "blimp_wh_questions_subject_gap",
+      "alias": "blimp_wh_questions_subject_gap",
+      "sample_len": 1000,
+      "acc,none": 0.949,
+      "acc_stderr,none": 0.006960420062571405
+    },
+    "blimp_wh_vs_that_with_gap": {
+      "name": "blimp_wh_vs_that_with_gap",
+      "alias": "blimp_wh_vs_that_with_gap",
+      "sample_len": 1000,
+      "acc,none": 0.631,
+      "acc_stderr,none": 0.015266698139154615
+    },
+    "blimp_matrix_question_npi_licensor_present": {
+      "name": "blimp_matrix_question_npi_licensor_present",
+      "alias": "blimp_matrix_question_npi_licensor_present",
+      "sample_len": 1000,
+      "acc,none": 0.646,
+      "acc_stderr,none": 0.015129868238451773
+    },
+    "blimp_determiner_noun_agreement_1": {
+      "name": "blimp_determiner_noun_agreement_1",
+      "alias": "blimp_determiner_noun_agreement_1",
+      "sample_len": 1000,
+      "acc,none": 0.991,
+      "acc_stderr,none": 0.0029879638431426553
+    },
+    "blimp_animate_subject_passive": {
+      "name": "blimp_animate_subject_passive",
+      "alias": "blimp_animate_subject_passive",
+      "sample_len": 1000,
+      "acc,none": 0.795,
+      "acc_stderr,none": 0.012772554096113114
+    },
+    "lambada_openai": {
+      "name": "lambada_openai",
+      "alias": "lambada_openai",
+      "sample_len": 200,
+      "perplexity,none": 35.73582165985927,
+      "perplexity_stderr,none": 6.879800875730737,
+      "acc,none": 0.37,
+      "acc_stderr,none": 0.03422508997679329
+    },
+    "hellaswag": {
+      "name": "hellaswag",
+      "alias": "hellaswag",
+      "sample_len": 200,
+      "acc,none": 0.37,
+      "acc_stderr,none": 0.0342250899767933,
+      "acc_norm,none": 0.44,
+      "acc_norm_stderr,none": 0.035187937631720775
+    }
+  },
+  "raw_checkpoint_results": {
+    "no_sae": {
+      "blimp_left_branch_island_echo_question": {
+        "name": "blimp_left_branch_island_echo_question",
+        "alias": "blimp_left_branch_island_echo_question",
+        "sample_len": 1000,
+        "acc,none": 0.307,
+        "acc_stderr,none": 0.014593284892852618
+      },
+      "blimp_principle_A_reconstruction": {
+        "name": "blimp_principle_A_reconstruction",
+        "alias": "blimp_principle_A_reconstruction",
+        "sample_len": 1000,
+        "acc,none": 0.437,
+        "acc_stderr,none": 0.015693223928730377
+      },
+      "blimp_npi_present_1": {
+        "name": "blimp_npi_present_1",
+        "alias": "blimp_npi_present_1",
+        "sample_len": 1000,
+        "acc,none": 0.637,
+        "acc_stderr,none": 0.015213890444671281
+      },
+      "blimp_tough_vs_raising_1": {
+        "name": "blimp_tough_vs_raising_1",
+        "alias": "blimp_tough_vs_raising_1",
+        "sample_len": 1000,
+        "acc,none": 0.679,
+        "acc_stderr,none": 0.014770821817934635
+      },
+      "blimp_left_branch_island_simple_question": {
+        "name": "blimp_left_branch_island_simple_question",
+        "alias": "blimp_left_branch_island_simple_question",
+        "sample_len": 1000,
+        "acc,none": 0.789,
+        "acc_stderr,none": 0.012909130321042094
+      },
+      "blimp_wh_questions_object_gap": {
+        "name": "blimp_wh_questions_object_gap",
+        "alias": "blimp_wh_questions_object_gap",
+        "sample_len": 1000,
+        "acc,none": 0.786,
+        "acc_stderr,none": 0.012975838021968762
+      },
+      "blimp_wh_questions_subject_gap": {
+        "name": "blimp_wh_questions_subject_gap",
+        "alias": "blimp_wh_questions_subject_gap",
+        "sample_len": 1000,
+        "acc,none": 0.947,
+        "acc_stderr,none": 0.007088105617246437
+      },
+      "blimp_wh_vs_that_with_gap": {
+        "name": "blimp_wh_vs_that_with_gap",
+        "alias": "blimp_wh_vs_that_with_gap",
+        "sample_len": 1000,
+        "acc,none": 0.662,
+        "acc_stderr,none": 0.014965960710224489
+      },
+      "blimp_matrix_question_npi_licensor_present": {
+        "name": "blimp_matrix_question_npi_licensor_present",
+        "alias": "blimp_matrix_question_npi_licensor_present",
+        "sample_len": 1000,
+        "acc,none": 0.574,
+        "acc_stderr,none": 0.01564508768811381
+      },
+      "blimp_determiner_noun_agreement_1": {
+        "name": "blimp_determiner_noun_agreement_1",
+        "alias": "blimp_determiner_noun_agreement_1",
+        "sample_len": 1000,
+        "acc,none": 0.989,
+        "acc_stderr,none": 0.003299983316607816
+      },
+      "blimp_animate_subject_passive": {
+        "name": "blimp_animate_subject_passive",
+        "alias": "blimp_animate_subject_passive",
+        "sample_len": 1000,
+        "acc,none": 0.785,
+        "acc_stderr,none": 0.012997843819031827
+      },
+      "lambada_openai": {
+        "name": "lambada_openai",
+        "alias": "lambada_openai",
+        "sample_len": 200,
+        "perplexity,none": 37.87902866443049,
+        "perplexity_stderr,none": 7.162839123397921,
+        "acc,none": 0.37,
+        "acc_stderr,none": 0.03422508997679329
+      },
+      "hellaswag": {
+        "name": "hellaswag",
+        "alias": "hellaswag",
+        "sample_len": 200,
+        "acc,none": 0.375,
+        "acc_stderr,none": 0.03431856376795913,
+        "acc_norm,none": 0.46,
+        "acc_norm_stderr,none": 0.03533045720097817
+      }
+    },
+    "frozen_sae": {
+      "blimp_left_branch_island_echo_question": {
+        "name": "blimp_left_branch_island_echo_question",
+        "alias": "blimp_left_branch_island_echo_question",
+        "sample_len": 1000,
+        "acc,none": 0.636,
+        "acc_stderr,none": 0.015222868840522022
+      },
+      "blimp_principle_A_reconstruction": {
+        "name": "blimp_principle_A_reconstruction",
+        "alias": "blimp_principle_A_reconstruction",
+        "sample_len": 1000,
+        "acc,none": 0.464,
+        "acc_stderr,none": 0.015778243024904586
+      },
+      "blimp_npi_present_1": {
+        "name": "blimp_npi_present_1",
+        "alias": "blimp_npi_present_1",
+        "sample_len": 1000,
+        "acc,none": 0.639,
+        "acc_stderr,none": 0.015195720118175122
+      },
+      "blimp_tough_vs_raising_1": {
+        "name": "blimp_tough_vs_raising_1",
+        "alias": "blimp_tough_vs_raising_1",
+        "sample_len": 1000,
+        "acc,none": 0.695,
+        "acc_stderr,none": 0.014566646394664401
+      },
+      "blimp_left_branch_island_simple_question": {
+        "name": "blimp_left_branch_island_simple_question",
+        "alias": "blimp_left_branch_island_simple_question",
+        "sample_len": 1000,
+        "acc,none": 0.787,
+        "acc_stderr,none": 0.012953717566737227
+      },
+      "blimp_wh_questions_object_gap": {
+        "name": "blimp_wh_questions_object_gap",
+        "alias": "blimp_wh_questions_object_gap",
+        "sample_len": 1000,
+        "acc,none": 0.746,
+        "acc_stderr,none": 0.013772206565168546
+      },
+      "blimp_wh_questions_subject_gap": {
+        "name": "blimp_wh_questions_subject_gap",
+        "alias": "blimp_wh_questions_subject_gap",
+        "sample_len": 1000,
+        "acc,none": 0.924,
+        "acc_stderr,none": 0.008384169266796396
+      },
+      "blimp_wh_vs_that_with_gap": {
+        "name": "blimp_wh_vs_that_with_gap",
+        "alias": "blimp_wh_vs_that_with_gap",
+        "sample_len": 1000,
+        "acc,none": 0.689,
+        "acc_stderr,none": 0.014645596385722697
+      },
+      "blimp_matrix_question_npi_licensor_present": {
+        "name": "blimp_matrix_question_npi_licensor_present",
+        "alias": "blimp_matrix_question_npi_licensor_present",
+        "sample_len": 1000,
+        "acc,none": 0.453,
+        "acc_stderr,none": 0.015749255189977593
+      },
+      "blimp_determiner_noun_agreement_1": {
+        "name": "blimp_determiner_noun_agreement_1",
+        "alias": "blimp_determiner_noun_agreement_1",
+        "sample_len": 1000,
+        "acc,none": 0.985,
+        "acc_stderr,none": 0.0038457495745029954
+      },
+      "blimp_animate_subject_passive": {
+        "name": "blimp_animate_subject_passive",
+        "alias": "blimp_animate_subject_passive",
+        "sample_len": 1000,
+        "acc,none": 0.782,
+        "acc_stderr,none": 0.013063179040595287
+      },
+      "lambada_openai": {
+        "name": "lambada_openai",
+        "alias": "lambada_openai",
+        "sample_len": 200,
+        "perplexity,none": 39.09663562359366,
+        "perplexity_stderr,none": 7.487256327316808,
+        "acc,none": 0.345,
+        "acc_stderr,none": 0.03369796379336736
+      },
+      "hellaswag": {
+        "name": "hellaswag",
+        "alias": "hellaswag",
+        "sample_len": 200,
+        "acc,none": 0.38,
+        "acc_stderr,none": 0.0344081327303582,
+        "acc_norm,none": 0.46,
+        "acc_norm_stderr,none": 0.035330457200978174
+      }
+    },
+    "patched_sae": {
+      "blimp_left_branch_island_echo_question": {
+        "name": "blimp_left_branch_island_echo_question",
+        "alias": "blimp_left_branch_island_echo_question",
+        "sample_len": 1000,
+        "acc,none": 0.654,
+        "acc_stderr,none": 0.015050266127564434
+      },
+      "blimp_principle_A_reconstruction": {
+        "name": "blimp_principle_A_reconstruction",
+        "alias": "blimp_principle_A_reconstruction",
+        "sample_len": 1000,
+        "acc,none": 0.463,
+        "acc_stderr,none": 0.01577592722726242
+      },
+      "blimp_npi_present_1": {
+        "name": "blimp_npi_present_1",
+        "alias": "blimp_npi_present_1",
+        "sample_len": 1000,
+        "acc,none": 0.632,
+        "acc_stderr,none": 0.015258073561521802
+      },
+      "blimp_tough_vs_raising_1": {
+        "name": "blimp_tough_vs_raising_1",
+        "alias": "blimp_tough_vs_raising_1",
+        "sample_len": 1000,
+        "acc,none": 0.667,
+        "acc_stderr,none": 0.014910846164229859
+      },
+      "blimp_left_branch_island_simple_question": {
+        "name": "blimp_left_branch_island_simple_question",
+        "alias": "blimp_left_branch_island_simple_question",
+        "sample_len": 1000,
+        "acc,none": 0.767,
+        "acc_stderr,none": 0.013374972519220067
+      },
+      "blimp_wh_questions_object_gap": {
+        "name": "blimp_wh_questions_object_gap",
+        "alias": "blimp_wh_questions_object_gap",
+        "sample_len": 1000,
+        "acc,none": 0.802,
+        "acc_stderr,none": 0.012607733934175313
+      },
+      "blimp_wh_questions_subject_gap": {
+        "name": "blimp_wh_questions_subject_gap",
+        "alias": "blimp_wh_questions_subject_gap",
+        "sample_len": 1000,
+        "acc,none": 0.954,
+        "acc_stderr,none": 0.006627814717380716
+      },
+      "blimp_wh_vs_that_with_gap": {
+        "name": "blimp_wh_vs_that_with_gap",
+        "alias": "blimp_wh_vs_that_with_gap",
+        "sample_len": 1000,
+        "acc,none": 0.674,
+        "acc_stderr,none": 0.014830507204541054
+      },
+      "blimp_matrix_question_npi_licensor_present": {
+        "name": "blimp_matrix_question_npi_licensor_present",
+        "alias": "blimp_matrix_question_npi_licensor_present",
+        "sample_len": 1000,
+        "acc,none": 0.336,
+        "acc_stderr,none": 0.014944140233795027
+      },
+      "blimp_determiner_noun_agreement_1": {
+        "name": "blimp_determiner_noun_agreement_1",
+        "alias": "blimp_determiner_noun_agreement_1",
+        "sample_len": 1000,
+        "acc,none": 0.987,
+        "acc_stderr,none": 0.003583830889403633
+      },
+      "blimp_animate_subject_passive": {
+        "name": "blimp_animate_subject_passive",
+        "alias": "blimp_animate_subject_passive",
+        "sample_len": 1000,
+        "acc,none": 0.78,
+        "acc_stderr,none": 0.013106173040661775
+      },
+      "lambada_openai": {
+        "name": "lambada_openai",
+        "alias": "lambada_openai",
+        "sample_len": 200,
+        "perplexity,none": 39.0981415816295,
+        "perplexity_stderr,none": 7.441546650806823,
+        "acc,none": 0.355,
+        "acc_stderr,none": 0.033920910080708536
+      },
+      "hellaswag": {
+        "name": "hellaswag",
+        "alias": "hellaswag",
+        "sample_len": 200,
+        "acc,none": 0.37,
+        "acc_stderr,none": 0.0342250899767933,
+        "acc_norm,none": 0.45,
+        "acc_norm_stderr,none": 0.03526639466921485
+      }
+    }
+  }
+}

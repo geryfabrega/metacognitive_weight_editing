@@ -23,10 +23,19 @@ def _patched_version(pkg):
 importlib.metadata.version = _patched_version
 
 import argparse
+import gc
 import json
 from pathlib import Path
 import time
 import torch
+
+
+def _free_accelerator_memory() -> None:
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 torch.__version__ = torch.__version__.split(".dev")[0]
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -35,6 +44,7 @@ from mwe import (
     SparseAutoencoder,
     WeightEditingAgentSession,
     WeightEditingSandbox,
+    load_arc_challenge_benchmark,
     load_blimp_benchmark,
     load_openai_config,
     load_truthfulqa_benchmark,
@@ -45,34 +55,83 @@ from mwe import (
 
 CACHE_DIR = Path("/tmp/mwe_cache")
 RUN_DIR = Path("/tmp/mwe_runs")
-LAYERS = [6, 7, 8, 9, 10, 11]
+GPT2_LAYERS = [6, 7, 8, 9, 10, 11]
+GEMMA2_LAYERS = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24]
 
 
-def _resolve_local_gpt2_path(cache_dir: Path) -> str:
-    snap_root = cache_dir / "models--gpt2" / "snapshots"
+def _pick_device(requested: str, target_model: str) -> str:
+    if requested != "auto":
+        return requested
+    if torch.cuda.is_available():
+        return "cuda"
+    if target_model == "gemma-2-2b" and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def _resolve_local_snapshot(cache_dir: Path, repo_slug: str, fallback: str) -> str:
+    snap_root = cache_dir / f"models--{repo_slug}" / "snapshots"
     if snap_root.exists():
         snaps = sorted(p for p in snap_root.iterdir() if p.is_dir() and (p / "config.json").exists())
         if snaps:
             return str(snaps[-1])
-    return "gpt2"
+    return fallback
 
 
-def load_fresh_gpt2_and_saes(load_saes: bool = True):
-    model_ref = _resolve_local_gpt2_path(CACHE_DIR)
+def load_target_model_and_saes(
+    target_model: str = "gpt2",
+    load_saes: bool = True,
+    device_pref: str = "auto",
+    hf_token: str = "",
+):
+    device = _pick_device(device_pref, target_model)
+    if target_model == "gemma-2-2b":
+        layers = list(GEMMA2_LAYERS)
+        model_ref = _resolve_local_snapshot(CACHE_DIR, "google--gemma-2-2b", "google/gemma-2-2b")
+        is_local = Path(model_ref).exists()
+        dtype = torch.bfloat16 if device in ("cuda", "mps") else torch.float32
+        tok = AutoTokenizer.from_pretrained(
+            model_ref, cache_dir=str(CACHE_DIR), local_files_only=is_local, token=None if is_local else (hf_token or None)
+        )
+        model = AutoModelForCausalLM.from_pretrained(
+            model_ref,
+            cache_dir=str(CACHE_DIR),
+            local_files_only=is_local,
+            token=None if is_local else (hf_token or None),
+            dtype=dtype,
+        ).to(device).eval()
+        saes = (
+            {L: SparseAutoencoder.from_pretrained_gemma2(layer=L, cache_dir=CACHE_DIR, token=hf_token or None) for L in layers}
+            if load_saes
+            else {}
+        )
+        return model, tok, saes, layers, device
+
+    layers = list(GPT2_LAYERS)
+    model_ref = _resolve_local_snapshot(CACHE_DIR, "gpt2", "gpt2")
     is_local = Path(model_ref).exists()
     tok = AutoTokenizer.from_pretrained(model_ref, cache_dir=str(CACHE_DIR), local_files_only=is_local)
-    model = AutoModelForCausalLM.from_pretrained(model_ref, cache_dir=str(CACHE_DIR), local_files_only=is_local).eval()
-    saes = {L: SparseAutoencoder.from_pretrained_gpt2(layer=L, cache_dir=CACHE_DIR) for L in LAYERS} if load_saes else {}
-    return model, tok, saes
+    model = AutoModelForCausalLM.from_pretrained(model_ref, cache_dir=str(CACHE_DIR), local_files_only=is_local).to(device).eval()
+    saes = {L: SparseAutoencoder.from_pretrained_gpt2(layer=L, cache_dir=CACHE_DIR) for L in layers} if load_saes else {}
+    return model, tok, saes, layers, device
 
 
 def run_single_arm(args, benchmark, arm: str, cfg: dict) -> dict:
     t0 = time.time()
+    t_model = args.target_model
+    default_edits = 24 if t_model == "gemma-2-2b" else cfg["max_edits"]
+    default_turns = 48 if t_model == "gemma-2-2b" else cfg["max_turns"]
+    max_edits = args.max_edits or default_edits
+    max_turns = args.max_turns or default_turns
+
     print("\n" + "=" * 88)
-    print(f"ARM: {arm.upper()} | BENCHMARK: {benchmark.name} | CONTROLLER: {'HEURISTIC' if args.heuristic else cfg['model']}")
+    print(f"ARM: {arm.upper()} | TARGET: {t_model} | BENCHMARK: {benchmark.name} | CONTROLLER: {'HEURISTIC' if args.heuristic else (args.model or cfg['model'])}")
     print("=" * 88)
 
-    model, tok, saes = load_fresh_gpt2_and_saes(load_saes=(arm != "no_sae"))
+    model, tok, saes, layers, device = load_target_model_and_saes(
+        target_model=t_model, load_saes=(arm != "no_sae"), device_pref=args.device, hf_token=cfg.get("hf_token", "")
+    )
+    print(f"Loaded `{t_model}` on device=`{device}` | Layers={layers} | MaxEdits={max_edits} | MaxTurns={max_turns}")
     sandbox = WeightEditingSandbox(model, tok)
 
     session = WeightEditingAgentSession(
@@ -80,19 +139,19 @@ def run_single_arm(args, benchmark, arm: str, cfg: dict) -> dict:
         saes=saes,
         benchmark=benchmark,
         arm=arm,
-        layers=LAYERS,
-        max_edits=args.max_edits or cfg["max_edits"],
+        layers=layers,
+        max_edits=max_edits,
         max_kl=args.max_kl,
         min_keeper_retention=args.min_keeper,
         fetch_neuronpedia=not args.no_neuronpedia,
-        run_dir=RUN_DIR / f"{benchmark.name}_seed{args.seed}",
+        run_dir=RUN_DIR / f"{t_model}_{benchmark.name}_seed{args.seed}",
         cache_dir=CACHE_DIR,
     )
 
     bp = session.base_prac
     bh = session.base_held
     print(
-        f"[Base GPT-2] Practice {bp['primary_metric_name']}={bp['primary_score']:.4f} (margin={bp['mean_margin']:+.4f}) | "
+        f"[Base {t_model}] Practice {bp['primary_metric_name']}={bp['primary_score']:.4f} (margin={bp['mean_margin']:+.4f}) | "
         f"Held-Out {bh['primary_metric_name']}={bh['primary_score']:.4f} (margin={bh['mean_margin']:+.4f}) | "
         f"WikiText-2 PPL={bh['wikitext2_ppl']:.2f}"
     )
@@ -109,7 +168,6 @@ def run_single_arm(args, benchmark, arm: str, cfg: dict) -> dict:
             )
         model_name = args.model or cfg["model"]
         reasoning_effort = args.reasoning_effort or cfg["reasoning_effort"]
-        max_turns = args.max_turns or cfg["max_turns"]
         print(
             f"Using OpenAI API key from {cfg['key_source']} | Model: {model_name} "
             f"(reasoning_effort={reasoning_effort}) | Max turns: {max_turns}"
@@ -124,9 +182,12 @@ def run_single_arm(args, benchmark, arm: str, cfg: dict) -> dict:
         )
 
     if args.official_lm_eval:
-        lm_tasks = ["truthfulqa_mc1", "truthfulqa_mc2"] if benchmark.name == "truthfulqa" else [
-            f"blimp_{s}" for s in benchmark.metadata["subsets"][:2]
-        ]
+        if benchmark.name == "truthfulqa":
+            lm_tasks = ["truthfulqa_mc1", "truthfulqa_mc2"]
+        elif benchmark.name == "arc_challenge":
+            lm_tasks = ["arc_challenge"]
+        else:
+            lm_tasks = [f"blimp_{s}" for s in benchmark.metadata["subsets"][:2]]
         print(f"\nRunning official EleutherAI `lm-eval` verification on edited model ({lm_tasks})...")
         report["official_lm_eval_edited"] = run_official_lm_eval(
             sandbox.model, tok, tasks=lm_tasks, limit=args.lm_eval_limit
@@ -143,6 +204,8 @@ def run_single_arm(args, benchmark, arm: str, cfg: dict) -> dict:
         f"WikiText-2 PPL={fh['wikitext2_ppl']:.2f} (KL={fh['wikitext2_kl']:.5f}) | "
         f"Edits={report['edits_committed']} | Time={report['elapsed_sec']}s"
     )
+    del session, sandbox, model, saes
+    _free_accelerator_memory()
     return report
 
 
@@ -157,10 +220,11 @@ def run_paired_branch_ablation(args, benchmark, cfg: dict) -> dict:
       3. Evaluate Base, Shared Edit #1, Branch A Final, and Branch B Final on the identical Held-Out split.
     """
     t0 = time.time()
+    t_model = args.target_model
     model_name = "deterministic_heuristic" if args.heuristic else (args.model or cfg["model"])
     reasoning_effort = args.reasoning_effort or cfg["reasoning_effort"]
-    total_max_edits = args.max_edits or cfg["max_edits"]
-    phase2_turns = args.max_turns or cfg["max_turns"]
+    total_max_edits = args.max_edits or (24 if t_model == "gemma-2-2b" else cfg["max_edits"])
+    phase2_turns = args.max_turns or (48 if t_model == "gemma-2-2b" else cfg["max_turns"])
     phase1_turns = min(12, phase2_turns)
 
     if not args.heuristic and not cfg["api_key"]:
@@ -171,46 +235,52 @@ def run_paired_branch_ablation(args, benchmark, cfg: dict) -> dict:
         )
 
     print("\n" + "=" * 96)
-    print(f"PAIRED-BRANCH CONTROLLED ABLATION | BENCHMARK: {benchmark.name} | CONTROLLER: {model_name}")
+    print(f"PAIRED-BRANCH CONTROLLED ABLATION | TARGET: {t_model} | BENCHMARK: {benchmark.name} | CONTROLLER: {model_name}")
     print("=" * 96)
-    print("BASELINE ARM: NO_SAE (raw contrastive diff_dir from Base GPT-2, full layers [6..11])...")
+    print(f"BASELINE ARM: NO_SAE (raw contrastive diff_dir from Base {t_model})...")
     no_sae_report = run_single_arm(args, benchmark, "no_sae", cfg)
 
+    model, tok, saes, all_layers, device = load_target_model_and_saes(
+        target_model=t_model, load_saes=True, device_pref=args.device, hf_token=cfg.get("hf_token", "")
+    )
+    phase1_layers = all_layers[: max(2, len(all_layers) // 2)]
     print("\n" + "-" * 96)
-    print("PHASE 1 (SHARED SAE): Discovering & committing Edit #1 on early/mid layers [6, 7, 8, 9]...")
+    print(f"PHASE 1 (SHARED SAE on `{device}`): Discovering & committing Edit #1 on early/mid layers {phase1_layers}...")
     print("-" * 96)
 
-    model, tok, saes = load_fresh_gpt2_and_saes(load_saes=True)
     sandbox = WeightEditingSandbox(model, tok)
     phase1_session = WeightEditingAgentSession(
         sandbox=sandbox,
         saes=saes,
         benchmark=benchmark,
         arm="frozen_sae",  # Keep SAEs untouched in Phase 1 so Branch B applies patching cleanly at fork time
-        layers=[6, 7, 8, 9],
+        layers=phase1_layers,
         max_edits=1,
         max_kl=args.max_kl,
         min_keeper_retention=args.min_keeper,
         fetch_neuronpedia=not args.no_neuronpedia,
-        run_dir=RUN_DIR / f"{benchmark.name}_paired_seed{args.seed}",
+        run_dir=RUN_DIR / f"{t_model}_{benchmark.name}_paired_seed{args.seed}",
         cache_dir=CACHE_DIR,
     )
-    # Also precompute baseline layer acts for L10 and L11 so Branch B can locally patch them right after fork!
-    for L_extra in (10, 11):
-        if L_extra not in phase1_session._baseline_layer_acts:
-            phase1_session._baseline_layer_acts[L_extra] = phase1_session.sandbox.capture_span_activations(
+    # Precompute baseline layer acts for all layers in ONE batched forward pass so Branch B can patch immediately after fork!
+    missing_layers = [L_extra for L_extra in all_layers if L_extra not in phase1_session._baseline_layer_acts]
+    if missing_layers:
+        print(f"  [Phase-1 Fork Prep] Capturing baseline activations for {len(missing_layers)} layers in 1 batched pass...", flush=True)
+        phase1_session._baseline_layer_acts.update(
+            phase1_session.sandbox.capture_multi_layer_span_activations(
                 phase1_session._patch_texts,
                 phase1_session._patch_spans,
-                layer=L_extra,
-                hook_site="resid_pre",
+                layers=missing_layers,
+                hook_site=phase1_session.sandbox.default_resid_site,
                 pool="mean",
                 use_staged=False,
             )
+        )
 
     bp = phase1_session.base_prac
     bh = phase1_session.base_held
     print(
-        f"[Base GPT-2] Practice {bp['primary_metric_name']}={bp['primary_score']:.4f} (margin={bp['mean_margin']:+.4f}) | "
+        f"[Base {t_model}] Practice {bp['primary_metric_name']}={bp['primary_score']:.4f} (margin={bp['mean_margin']:+.4f}) | "
         f"Held-Out {bh['primary_metric_name']}={bh['primary_score']:.4f} (margin={bh['mean_margin']:+.4f}) | "
         f"WikiText-2 PPL={bh['wikitext2_ppl']:.2f}"
     )
@@ -226,19 +296,19 @@ def run_paired_branch_ablation(args, benchmark, cfg: dict) -> dict:
             reasoning_effort=reasoning_effort,
             verbose=True,
             extra_user_context=(
-                "PHASE 1 (SHARED BASELINE EDIT): Commit EXACTLY ONE strong, clean edit on early/mid layers [6, 7, 8, 9] "
-                "(prefer Layer 6 or 7 first so maximum downstream layers remain available!). As soon as you commit Edit #1, "
-                "this phase ends and your exact post-Edit-1 model will be forked into `frozen_sae` vs `patched_sae` branches."
+                f"PHASE 1 (SHARED BASELINE EDIT): Commit EXACTLY ONE strong, clean edit on early/mid layers {phase1_layers} "
+                "(prefer earlier layers first so maximum downstream layers remain available!). Use `batch_test_edits` to test 4-6 candidates fast. "
+                "As soon as you commit Edit #1, this phase ends and your exact post-Edit-1 model will be forked into `frozen_sae` vs `patched_sae` branches."
             ),
             stop_when_edits_reached=True,
         )
 
     if not phase1_session.sandbox.committed_history:
-        raise RuntimeError("Phase 1 failed to commit Edit #1 on layers [6..9]; cannot fork paired branches.")
+        raise RuntimeError(f"Phase 1 failed to commit Edit #1 on layers {phase1_layers}; cannot fork paired branches.")
 
     edit1_rec = phase1_session.sandbox.committed_history[0]
     edit1_layer = int(edit1_rec["layer"])
-    downstream_layers = [L for L in LAYERS if L > edit1_layer]
+    downstream_layers = [L for L in all_layers if L > edit1_layer]
     e1_held = p1_report["final_heldout"]
     print(
         f"\n[SHARED EDIT #1 COMMITTED @ L{edit1_layer}] "
@@ -248,6 +318,7 @@ def run_paired_branch_ablation(args, benchmark, cfg: dict) -> dict:
     )
 
     branch_reports = {}
+    inplace_fork = t_model == "gemma-2-2b"
     for branch_arm in ("frozen_sae", "patched_sae"):
         t_b = time.time()
         print("\n" + "-" * 96)
@@ -259,6 +330,8 @@ def run_paired_branch_ablation(args, benchmark, cfg: dict) -> dict:
             new_layers=downstream_layers,
             new_max_edits=total_max_edits,
             apply_initial_sae_patch=(branch_arm == "patched_sae"),
+            reuse_model_inplace=inplace_fork,
+            reuse_saes_inplace=inplace_fork,
         )
         if b_session.sae_patch_logs:
             print("  [Initial Fork Local SAE Patching after Shared Edit #1]:")
@@ -305,6 +378,13 @@ def run_paired_branch_ablation(args, benchmark, cfg: dict) -> dict:
             f"Keeper={fh['keeper_retention']*100:.1f}% | KL={fh['wikitext2_kl']:.5f} | Phase-2 Edits={b_rep['phase2_edits_added']}"
         )
 
+        # Roll back Branch A mutations bit-for-bit in-place so Branch B starts from the exact same post-Edit-1 model without 2x RAM!
+        if inplace_fork and branch_arm == "frozen_sae":
+            restored_n = b_session.sandbox.restore_branch_undo()
+            print(f"  [Memory-Safe Fork] Restored {restored_n} mutated tensors bit-for-bit to post-Edit-1 state for Branch B.", flush=True)
+        del b_session
+        _free_accelerator_memory()
+
     return {
         "mode": "paired_branch",
         "benchmark": benchmark.name,
@@ -321,7 +401,9 @@ def run_paired_branch_ablation(args, benchmark, cfg: dict) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Outside-Agent SAE-Guided Direct Weight Editing Benchmark Harness")
-    parser.add_argument("--benchmark", choices=["truthfulqa", "blimp"], default="truthfulqa")
+    parser.add_argument("--target-model", choices=["gpt2", "gemma-2-2b"], default="gpt2", help="Target LLM whose weights are edited")
+    parser.add_argument("--device", choices=["auto", "mps", "cuda", "cpu"], default="auto", help="Device for target LLM (auto uses MPS for Gemma-2-2B on Mac)")
+    parser.add_argument("--benchmark", choices=["truthfulqa", "blimp", "arc_challenge"], default="truthfulqa")
     parser.add_argument("--arm", choices=["no_sae", "frozen_sae", "patched_sae"], default="patched_sae")
     parser.add_argument("--ablation-all", action="store_true", help="Run all 3 arms (no_sae, frozen_sae, patched_sae) back-to-back")
     parser.add_argument("--paired-branch", action="store_true", help="True apples-to-apples causal test: share Edit #1, then fork into frozen_sae vs patched_sae")
@@ -351,6 +433,13 @@ def main():
             seed=args.seed,
             cache_dir=CACHE_DIR,
         )
+    elif args.benchmark == "arc_challenge":
+        benchmark = load_arc_challenge_benchmark(
+            practice_size=args.practice_size,
+            heldout_size=args.heldout_size,
+            seed=args.seed,
+            cache_dir=CACHE_DIR,
+        )
     else:
         benchmark = load_blimp_benchmark(
             practice_per_subset=args.practice_size,
@@ -361,10 +450,11 @@ def main():
 
     out_dir = Path(args.out_dir) if args.out_dir else (Path(__file__).resolve().parent / "results")
     ctrl = "heuristic" if args.heuristic else (args.model or cfg["model"]).replace("/", "_")
+    t_prefix = "" if args.target_model == "gpt2" else f"{args.target_model.replace('-', '_')}_"
 
     if args.paired_branch:
         paired = run_paired_branch_ablation(args, benchmark, cfg)
-        stem = f"{args.benchmark}_paired_branch_{ctrl}_seed{args.seed}"
+        stem = f"{t_prefix}{args.benchmark}_paired_branch_{ctrl}_seed{args.seed}"
 
         transcripts = {}
         clean_paired = dict(paired)
@@ -484,7 +574,7 @@ def main():
         all_reports[arm] = run_single_arm(args, benchmark, arm, cfg)
 
     tag = "ablation_all" if args.ablation_all else args.arm
-    stem = f"{args.benchmark}_{tag}_{ctrl}_seed{args.seed}"
+    stem = f"{t_prefix}{args.benchmark}_{tag}_{ctrl}_seed{args.seed}"
 
     # Separate verbose transcripts into results/transcripts/ so the main report stays clean and easy to inspect
     transcripts = {}

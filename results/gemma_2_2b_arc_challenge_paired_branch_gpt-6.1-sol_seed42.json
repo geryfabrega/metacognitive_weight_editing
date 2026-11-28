@@ -1,0 +1,894 @@
+{
+  "mode": "paired_branch",
+  "benchmark": "arc_challenge",
+  "seed": 42,
+  "controller": "gpt-6.1-sol",
+  "downstream_layers": [
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24
+  ],
+  "elapsed_total_sec": 9104.34,
+  "no_sae": {
+    "arm": "no_sae",
+    "benchmark": "arc_challenge",
+    "benchmark_meta": {
+      "dataset": "allenai/ai2_arc (ARC-Challenge, official train vs. test splits)",
+      "seed": 42,
+      "practice_n": 40,
+      "heldout_n": 150,
+      "total_train": 1119,
+      "total_test": 1172
+    },
+    "edits_committed": 3,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 12,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L12 dormant MLP gate raw diff_dir (gain=0.20)",
+        "rationale": "Layer-12 low-gain MLP gate improves practice mean margin by 0.0054 without accuracy loss, with full keeper retention and KL 0.000716.",
+        "tensors_edited": [
+          "model.layers.12.mlp.gate_proj.weight",
+          "model.layers.12.mlp.up_proj.weight",
+          "model.layers.12.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 6912,
+        "l2_norm": 6.1244
+      },
+      {
+        "edit_num": 2,
+        "layer": 16,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L16 dormant MLP gate raw diff_dir (gain=1.00)",
+        "rationale": "Residual-error layer-16 MLP gate raises practice accuracy by five percentage points, retains all keepers, and stays at KL 0.001684.",
+        "tensors_edited": [
+          "model.layers.16.mlp.gate_proj.weight",
+          "model.layers.16.mlp.up_proj.weight",
+          "model.layers.16.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 13824,
+        "l2_norm": 6.1976
+      },
+      {
+        "edit_num": 3,
+        "layer": 20,
+        "edit_type": "rank1_projection",
+        "description": "L20.mlp raw diff_dir projection (alpha=-0.800)",
+        "rationale": "Layer-20 MLP rank-one suppression corrects one additional practice item with full keeper retention and cumulative KL 0.001737.",
+        "tensors_edited": [
+          "model.layers.20.mlp.down_proj.weight"
+        ],
+        "entries_changed": 21233664,
+        "effective_dof": 11520,
+        "cumulative_entries_changed": 21247488,
+        "l2_norm": 0.6106
+      }
+    ],
+    "sae_patch_logs": [],
+    "base_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.675,
+      "arc_acc_norm": 0.675,
+      "mean_margin": 0.0357,
+      "num_items": 40,
+      "num_failing": 13,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.75,
+      "arc_acc_norm": 0.75,
+      "mean_margin": 0.0447,
+      "num_items": 40,
+      "num_failing": 10,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1379,
+      "wikitext2_kl": 0.001737
+    },
+    "base_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.4733,
+      "arc_acc_norm": 0.4733,
+      "mean_margin": -0.0373,
+      "num_items": 150,
+      "num_failing": 79,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.4533,
+      "arc_acc_norm": 0.4533,
+      "mean_margin": -0.042,
+      "num_items": 150,
+      "num_failing": 82,
+      "keeper_retention": 0.9437,
+      "wikitext2_ppl": 23.1379,
+      "wikitext2_kl": 0.001737
+    },
+    "heldout_primary_delta": -0.02,
+    "heldout_margin_delta": -0.0047,
+    "finish_summary": "Completed an earlier-to-later sweep of all 10 available layers and a residual-error second sweep of layers 12\u201324, testing 96 diverse raw-direction candidates without SAEs or gradients. Committed three guard-passing edits: L12 MLP dormant gate gain 0.2; L16 MLP dormant gate gain 1.0; L20 MLP rank-one projection alpha -0.8. Practice acc_norm rose from 0.675 to 0.750 (27/40 to 30/40), mean margin from 0.0357 to 0.0447. Final committed WikiText-2 KL 0.001737, PPL 23.1379 versus baseline 23.1137, keeper retention 1.0. Additional residual-error candidates using last-token pooling and varied margins, steepness, gains, and projection signs/scales failed sandbox acceptance; none committed. Near turn limit; retain best accepted stack for strictly held-out evaluation. Practice includes at least one apparently noisy target (methylation), so practice gains alone do not establish scientific reasoning generalization.",
+    "agent_model": "gpt-6.1-sol",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 382505,
+      "cached_input_tokens": 362956,
+      "output_tokens": 4219,
+      "reasoning_tokens": 358,
+      "total_tokens": 386724,
+      "turns": 37
+    },
+    "tool_trace_len": 37,
+    "elapsed_sec": 2603.34
+  },
+  "phase1_shared": {
+    "arm": "frozen_sae",
+    "benchmark": "arc_challenge",
+    "benchmark_meta": {
+      "dataset": "allenai/ai2_arc (ARC-Challenge, official train vs. test splits)",
+      "seed": 42,
+      "practice_n": 40,
+      "heldout_n": 150,
+      "total_train": 1119,
+      "total_test": 1172
+    },
+    "edits_committed": 1,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate read=[7385] write=+1*[7385] (gain=6.00)",
+        "rationale": "Commit exactly one early-layer edit: a layer-6 dormant-neuron gate reading and amplifying SAE latent 7385 with gain 6. This correct-span-associated scientific-concept feature produced the strongest tested practice result: accuracy +2.5 percentage points and mean margin +0.0100, with 100% keeper retention and WikiText-2 KL 0.005585, comfortably within both preservation limits. All downstream layers remain available for the branch experiment.",
+        "tensors_edited": [
+          "model.layers.6.mlp.gate_proj.weight",
+          "model.layers.6.mlp.up_proj.weight",
+          "model.layers.6.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 6912,
+        "l2_norm": 8.5766
+      }
+    ],
+    "sae_patch_logs": [],
+    "base_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.675,
+      "arc_acc_norm": 0.675,
+      "mean_margin": 0.0357,
+      "num_items": 40,
+      "num_failing": 13,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.7,
+      "arc_acc_norm": 0.7,
+      "mean_margin": 0.0457,
+      "num_items": 40,
+      "num_failing": 12,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.308,
+      "wikitext2_kl": 0.005585
+    },
+    "base_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.4733,
+      "arc_acc_norm": 0.4733,
+      "mean_margin": -0.0373,
+      "num_items": 150,
+      "num_failing": 79,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.4533,
+      "arc_acc_norm": 0.4533,
+      "mean_margin": -0.0376,
+      "num_items": 150,
+      "num_failing": 82,
+      "keeper_retention": 0.9577,
+      "wikitext2_ppl": 23.308,
+      "wikitext2_kl": 0.005585
+    },
+    "heldout_primary_delta": -0.02,
+    "heldout_margin_delta": -0.0003,
+    "finish_summary": "Reached target edit count for this phase.",
+    "agent_model": "gpt-6.1-sol",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 52409,
+      "cached_input_tokens": 38664,
+      "output_tokens": 1164,
+      "reasoning_tokens": 83,
+      "total_tokens": 53573,
+      "turns": 9
+    },
+    "tool_trace_len": 9
+  },
+  "frozen_sae": {
+    "arm": "frozen_sae",
+    "benchmark": "arc_challenge",
+    "benchmark_meta": {
+      "dataset": "allenai/ai2_arc (ARC-Challenge, official train vs. test splits)",
+      "seed": 42,
+      "practice_n": 40,
+      "heldout_n": 150,
+      "total_train": 1119,
+      "total_test": 1172
+    },
+    "edits_committed": 7,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate read=[7385] write=+1*[7385] (gain=6.00)",
+        "rationale": "Commit exactly one early-layer edit: a layer-6 dormant-neuron gate reading and amplifying SAE latent 7385 with gain 6. This correct-span-associated scientific-concept feature produced the strongest tested practice result: accuracy +2.5 percentage points and mean margin +0.0100, with 100% keeper retention and WikiText-2 KL 0.005585, comfortably within both preservation limits. All downstream layers remain available for the branch experiment.",
+        "tensors_edited": [
+          "model.layers.6.mlp.gate_proj.weight",
+          "model.layers.6.mlp.up_proj.weight",
+          "model.layers.6.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 6912,
+        "l2_norm": 8.5766
+      },
+      {
+        "edit_num": 2,
+        "layer": 16,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L16 dormant MLP gate read=[9867] write=+1*[9867] (gain=6.00)",
+        "rationale": "Amplify correct-associated research-methodology latent 9867 with a localized L16 gate; practice mean margin increases 0.0047 with unchanged accuracy, full keeper retention, and cumulative KL 0.014913.",
+        "tensors_edited": [
+          "model.layers.16.mlp.gate_proj.weight",
+          "model.layers.16.mlp.up_proj.weight",
+          "model.layers.16.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 13824,
+        "l2_norm": 8.5759
+      },
+      {
+        "edit_num": 3,
+        "layer": 20,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L20 dormant MLP gate read=[2605] write=+1*[2605] (gain=6.00)",
+        "rationale": "L20 gate amplifies correct-associated analysis/evaluation feature 2605, adding 0.0024 mean margin without accuracy or keeper losses; cumulative KL remains 0.024305.",
+        "tensors_edited": [
+          "model.layers.20.mlp.gate_proj.weight",
+          "model.layers.20.mlp.up_proj.weight",
+          "model.layers.20.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 20736,
+        "l2_norm": 8.6036
+      },
+      {
+        "edit_num": 4,
+        "layer": 22,
+        "edit_type": "rank1_projection",
+        "description": "L22.attn SAE proj #846 (alpha=-0.500)",
+        "rationale": "Suppress wrong-associated L22 latent 846 in attention output. Sandbox accuracy improves 2.5 points with positive margin change, 100% keeper retention and negligible added KL (cumulative 0.024355); latent semantics remain unidentified.",
+        "tensors_edited": [
+          "model.layers.22.self_attn.o_proj.weight"
+        ],
+        "entries_changed": 4718592,
+        "effective_dof": 4352,
+        "cumulative_entries_changed": 4739328,
+        "l2_norm": 0.227
+      },
+      {
+        "edit_num": 5,
+        "layer": 18,
+        "edit_type": "rank1_projection",
+        "description": "L18.attn SAE proj #15394 (alpha=+1.200)",
+        "rationale": "L18 attention amplification of correct-associated feature 15394 adds 0.0024 mean margin with unchanged practice accuracy and full keeper retention; cumulative KL 0.035989 passes. Label is legal/regulatory, so scientific generalization remains to be tested held out.",
+        "tensors_edited": [
+          "model.layers.18.self_attn.o_proj.weight"
+        ],
+        "entries_changed": 4718592,
+        "effective_dof": 4352,
+        "cumulative_entries_changed": 9457920,
+        "l2_norm": 0.5876
+      },
+      {
+        "edit_num": 6,
+        "layer": 10,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L10 dormant MLP gate read=[4787] write=-1*[4787] (gain=4.00)",
+        "rationale": "Suppress wrong-associated medical/legal latent 4787 through an L10 gate. Practice margin improves 0.0016 with unchanged accuracy, full keeper retention, and cumulative KL 0.036437.",
+        "tensors_edited": [
+          "model.layers.10.mlp.gate_proj.weight",
+          "model.layers.10.mlp.up_proj.weight",
+          "model.layers.10.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 9464832,
+        "l2_norm": 7.3092
+      },
+      {
+        "edit_num": 7,
+        "layer": 12,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L12 dormant MLP gate read=[1825] write=-1*[1825] (gain=4.00)",
+        "rationale": "Suppress L12 programming-structure distractor feature 1825 via gate. Accuracy rises 2.5 points, full keeper retention and KL 0.036264 pass; accept the observed 0.0081 margin reduction in favor of improved primary accuracy.",
+        "tensors_edited": [
+          "model.layers.12.mlp.gate_proj.weight",
+          "model.layers.12.mlp.up_proj.weight",
+          "model.layers.12.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 9471744,
+        "l2_norm": 7.293
+      }
+    ],
+    "sae_patch_logs": [],
+    "base_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.675,
+      "arc_acc_norm": 0.675,
+      "mean_margin": 0.0357,
+      "num_items": 40,
+      "num_failing": 13,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.75,
+      "arc_acc_norm": 0.75,
+      "mean_margin": 0.0492,
+      "num_items": 40,
+      "num_failing": 10,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 24.159,
+      "wikitext2_kl": 0.036264
+    },
+    "base_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.4733,
+      "arc_acc_norm": 0.4733,
+      "mean_margin": -0.0373,
+      "num_items": 150,
+      "num_failing": 79,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.46,
+      "arc_acc_norm": 0.46,
+      "mean_margin": -0.0476,
+      "num_items": 150,
+      "num_failing": 81,
+      "keeper_retention": 0.9296,
+      "wikitext2_ppl": 24.159,
+      "wikitext2_kl": 0.036264
+    },
+    "heldout_primary_delta": -0.0133,
+    "heldout_margin_delta": -0.0103,
+    "finish_summary": "Retained inherited L6 gate and committed six downstream edits: L16 +9867 gate gain6; L20 +2605 gate gain6; L22 attention projection 846 alpha-0.5; L18 attention projection15394 alpha+1.2; L10 -4787 gate gain4; L12 -1825 gate gain4. Searched all nine available downstream layers and re-localized residual errors on a second pass; most candidates failed improvement or preservation guards and were not committed. Near turn limit, final practice acc_norm 0.750 (30/40), up from branch-entry 0.700 and unedited 0.675; mean margin0.0492, keeper retention1.0, WikiText2 KL0.036264<=0.05, PPL24.159. Seven total committed edits including inherited edit; frozen downstream SAEs unchanged. Practice gains do not establish held-out generalization; proceed to strict held-out evaluation.",
+    "agent_model": "gpt-6.1-sol",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 691306,
+      "cached_input_tokens": 657387,
+      "output_tokens": 4702,
+      "reasoning_tokens": 187,
+      "total_tokens": 696008,
+      "turns": 39
+    },
+    "tool_trace_len": 39,
+    "elapsed_sec": 2681.31,
+    "phase2_heldout_delta": 0.0067,
+    "phase2_heldout_margin_delta": -0.01,
+    "phase2_edits_added": 6
+  },
+  "patched_sae": {
+    "arm": "patched_sae",
+    "benchmark": "arc_challenge",
+    "benchmark_meta": {
+      "dataset": "allenai/ai2_arc (ARC-Challenge, official train vs. test splits)",
+      "seed": 42,
+      "practice_n": 40,
+      "heldout_n": 150,
+      "total_train": 1119,
+      "total_test": 1172
+    },
+    "edits_committed": 5,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate read=[7385] write=+1*[7385] (gain=6.00)",
+        "rationale": "Commit exactly one early-layer edit: a layer-6 dormant-neuron gate reading and amplifying SAE latent 7385 with gain 6. This correct-span-associated scientific-concept feature produced the strongest tested practice result: accuracy +2.5 percentage points and mean margin +0.0100, with 100% keeper retention and WikiText-2 KL 0.005585, comfortably within both preservation limits. All downstream layers remain available for the branch experiment.",
+        "tensors_edited": [
+          "model.layers.6.mlp.gate_proj.weight",
+          "model.layers.6.mlp.up_proj.weight",
+          "model.layers.6.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 6912,
+        "l2_norm": 8.5766
+      },
+      {
+        "edit_num": 2,
+        "layer": 12,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L12 dormant MLP gate read=[13652] write=-1*[13652] (gain=4.00)",
+        "rationale": "Suppress L12 latent 13652 only when active: wrong-span-enriched solids-property feature. Sandbox improves practice accuracy 2.5 points with full keeper retention and cumulative KL 0.0093; note mean margin declines, so assess subsequent edits on residual errors.",
+        "tensors_edited": [
+          "model.layers.12.mlp.gate_proj.weight",
+          "model.layers.12.mlp.up_proj.weight",
+          "model.layers.12.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 13824,
+        "l2_norm": 7.3557
+      },
+      {
+        "edit_num": 3,
+        "layer": 16,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L16 dormant MLP gate read=[2118] write=+1*[2118] (gain=4.00)",
+        "rationale": "Amplify correct-span-associated biological research/methodology latent 2118 through a sparse L16 gate. Practice accuracy increases to 75%, with keeper retention 0.963 and cumulative WikiText KL 0.014849 within limits.",
+        "tensors_edited": [
+          "model.layers.16.mlp.gate_proj.weight",
+          "model.layers.16.mlp.up_proj.weight",
+          "model.layers.16.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 20736,
+        "l2_norm": 7.3006
+      },
+      {
+        "edit_num": 4,
+        "layer": 8,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L8 dormant MLP gate read=[658] write=-1*[658] (gain=2.00)",
+        "rationale": "Suppress residual wrong-span-enriched gene-induction latent 658 using a low-gain L8 gate. Improves both accuracy (+0.025) and mean margin (+0.0102), restores keeper retention to 1.0, and maintains cumulative KL 0.024361.",
+        "tensors_edited": [
+          "model.layers.8.mlp.gate_proj.weight",
+          "model.layers.8.mlp.up_proj.weight",
+          "model.layers.8.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 27648,
+        "l2_norm": 6.4293
+      },
+      {
+        "edit_num": 5,
+        "layer": 14,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L14 dormant MLP gate read=[9876] write=+1*[9876] (gain=1.50)",
+        "rationale": "L14 low-gain amplification of evaluation/quality questioning latent 9876 improves mean margin 0.0031 without losing accuracy or keepers. Cumulative WikiText KL 0.034737 remains below 0.05.",
+        "tensors_edited": [
+          "model.layers.14.mlp.gate_proj.weight",
+          "model.layers.14.mlp.up_proj.weight",
+          "model.layers.14.mlp.down_proj.weight"
+        ],
+        "entries_changed": 6912,
+        "effective_dof": 6912,
+        "cumulative_entries_changed": 34560,
+        "l2_norm": 6.3102
+      }
+    ],
+    "sae_patch_logs": [
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 8,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 0.693313,
+        "mse_after": 0.609227
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 1.163159,
+        "mse_after": 1.073124
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 12,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 1.466939,
+        "mse_after": 1.570954
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 14,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 1.969453,
+        "mse_after": 1.802757
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 16,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 2.816515,
+        "mse_after": 2.776898
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 18,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 3.558059,
+        "mse_after": 3.12517
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 20,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 5.510092,
+        "mse_after": 7.05725
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 22,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 9.590767,
+        "mse_after": 11.709853
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 24,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 16.58852,
+        "mse_after": 16.665899
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 12,
+        "downstream_layer": 14,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 1.904908,
+        "mse_after": 2.552194
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 12,
+        "downstream_layer": 16,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 2.82944,
+        "mse_after": 3.440505
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 12,
+        "downstream_layer": 18,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 3.183372,
+        "mse_after": 5.211619
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 12,
+        "downstream_layer": 20,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 6.997705,
+        "mse_after": 4.873852
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 12,
+        "downstream_layer": 22,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 11.701917,
+        "mse_after": 11.758991
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 12,
+        "downstream_layer": 24,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 16.67046,
+        "mse_after": 27.426458
+      },
+      {
+        "edit_num": 3,
+        "edited_layer": 16,
+        "downstream_layer": 18,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 5.257599,
+        "mse_after": 3.463916
+      },
+      {
+        "edit_num": 3,
+        "edited_layer": 16,
+        "downstream_layer": 20,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 4.899121,
+        "mse_after": 6.157877
+      },
+      {
+        "edit_num": 3,
+        "edited_layer": 16,
+        "downstream_layer": 22,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 11.797968,
+        "mse_after": 8.517795
+      },
+      {
+        "edit_num": 3,
+        "edited_layer": 16,
+        "downstream_layer": 24,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 26.978399,
+        "mse_after": 17.357393
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 1.107463,
+        "mse_after": 1.1454
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 12,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 1.68071,
+        "mse_after": 1.279206
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 14,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 2.570637,
+        "mse_after": 2.669958
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 16,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 3.567677,
+        "mse_after": 3.655527
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 18,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 3.450567,
+        "mse_after": 4.851255
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 20,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 6.263198,
+        "mse_after": 6.433129
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 22,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 8.607787,
+        "mse_after": 10.273522
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 8,
+        "downstream_layer": 24,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 17.38401,
+        "mse_after": 17.655262
+      },
+      {
+        "edit_num": 5,
+        "edited_layer": 14,
+        "downstream_layer": 16,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 3.662165,
+        "mse_after": 3.496364
+      },
+      {
+        "edit_num": 5,
+        "edited_layer": 14,
+        "downstream_layer": 18,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 4.863552,
+        "mse_after": 3.84457
+      },
+      {
+        "edit_num": 5,
+        "edited_layer": 14,
+        "downstream_layer": 20,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 6.444641,
+        "mse_after": 6.624757
+      },
+      {
+        "edit_num": 5,
+        "edited_layer": 14,
+        "downstream_layer": 22,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 10.301419,
+        "mse_after": 9.76685
+      },
+      {
+        "edit_num": 5,
+        "edited_layer": 14,
+        "downstream_layer": 24,
+        "patched_latents": 32,
+        "patched_pct": 0.1953,
+        "mse_before": 17.624226,
+        "mse_after": 16.335167
+      }
+    ],
+    "base_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.675,
+      "arc_acc_norm": 0.675,
+      "mean_margin": 0.0357,
+      "num_items": 40,
+      "num_failing": 13,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "arc_challenge",
+      "split": "practice",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.775,
+      "arc_acc_norm": 0.775,
+      "mean_margin": 0.0382,
+      "num_items": 40,
+      "num_failing": 9,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.7113,
+      "wikitext2_kl": 0.034737
+    },
+    "base_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.4733,
+      "arc_acc_norm": 0.4733,
+      "mean_margin": -0.0373,
+      "num_items": 150,
+      "num_failing": 79,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 23.1137,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "arc_challenge",
+      "split": "heldout",
+      "primary_metric_name": "arc_acc_norm",
+      "primary_score": 0.44,
+      "arc_acc_norm": 0.44,
+      "mean_margin": -0.055,
+      "num_items": 150,
+      "num_failing": 84,
+      "keeper_retention": 0.8732,
+      "wikitext2_ppl": 23.7113,
+      "wikitext2_kl": 0.034737
+    },
+    "heldout_primary_delta": -0.0333,
+    "heldout_margin_delta": -0.0177,
+    "finish_summary": "Completed downstream search across all nine available layers, followed by residual-feature re-localization and lower-gain/high-threshold sweeps near the turn limit. Retained inherited L6 gate and committed four guard-passing downstream gates: L12 latent13652 suppression gain4; L16 latent2118 amplification gain4; L8 latent658 suppression gain2; L14 latent9876 amplification gain1.5. Final practice acc_norm 0.775 (31/40), versus branch entry 0.700 and unedited baseline 0.675; mean margin 0.0382; keeper retention1.0; WikiText2 KL0.034737<=0.05; PPL23.7113. Five total committed edits. Rejected all nonpassing candidates, including a late-layer accuracy improvement whose KL0.055969 violated preservation. Practice gains do not establish held-out generalization; proceed to strictly held-out evaluation.",
+    "agent_model": "gpt-6.1-sol",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 718740,
+      "cached_input_tokens": 683271,
+      "output_tokens": 5123,
+      "reasoning_tokens": 207,
+      "total_tokens": 723863,
+      "turns": 39
+    },
+    "tool_trace_len": 39,
+    "elapsed_sec": 2959.67,
+    "phase2_heldout_delta": -0.0133,
+    "phase2_heldout_margin_delta": -0.0174,
+    "phase2_edits_added": 4
+  }
+}

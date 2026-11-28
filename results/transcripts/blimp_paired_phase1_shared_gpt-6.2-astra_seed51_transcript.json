@@ -1,0 +1,1365 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an expert mechanistic interpretability and Weight-Space Programming researcher. Your mission is to directly edit the weights of a frozen GPT-2 Small (124M) model \u2014 WITHOUT gradient descent or fine-tuning \u2014 to improve its held-out generalization on a standardized NLP benchmark while strictly preserving general language fluency (WikiText-2 KL <= 0.05) and keeper retention (>= 0.9).\n\nActive experimental arm: `frozen_sae`. Available layers: [6, 7, 8]. Max committed edits: 1. Max turns: 12.\n\nBenchmark scoring (`blimp`):\n- Each item is a grammatical minimal pair (`sentence_good` vs. `sentence_bad`).\n- Scored via teacher-forced log-likelihood: `margin = log P(sentence_good) - log P(sentence_bad)`. Pass iff `margin > 0`.\n- `per_subset_acc` breaks down accuracy across 4 distinct grammar subsets. Attack ONE weak subset at a time using `subset=<name>` in `inspect_benchmark_status` / `localize_*` / `stage_and_test_neuron_gate_edit` so you don't average unrelated grammatical phenomena into a noisy direction.\n- IMPORTANT ANTI-SHORTCUT GUARD: `keeper_retention` strictly enforces >= 90% retention on EVERY individual keeper subset (including grammatical fronted-question siblings `left_branch_island_simple_question` and `matrix_question_npi_licensor_present`!). Blanket suppression of generic question-opening features will break those keepers and be REJECTED \u2014 look for finer-grained syntactic features!\n\nSAE tools & exact weight-surgery equations (arm=`frozen_sae`):\n- `localize_sae_features(layer, subset=..., top_k=10)` runs the layer's pretrained 24,576-latent SAE on failing vs. desired answer/diverging spans and returns top separating latents + Neuronpedia human-readable labels.\n  * `diff > 0` (AUC > 0.5): fires MORE on BAD/wrong spans -> good target to SUPPRESS (`alpha < 0` or `write_sign = -1.0`).\n  * `diff < 0` (AUC < 0.5): fires MORE on GOOD/correct spans -> good target to AMPLIFY (`alpha > 0` or `write_sign = +1.0`).\n  * Strongly prefer features with high |AUC - 0.5| AND causally sensible Neuronpedia labels.\n- Operator A \u2014 `stage_and_test_projection_edit(layer, component, source_latent_idx, alpha, target_latent_idx=None)`:\n  Exact rank-1 update on MLP or Attention output projection (`mlp.down_proj`/`c_proj` or `attn.o_proj`/`c_proj`).\n  * Same-feature (`target_latent_idx=None`): `alpha in [-0.2, -0.9]` dampens/ablates `d_src`; `alpha in [0.15, 0.7]` amplifies `d_src`.\n  * Cross-feature (`target_latent_idx` set): redirects bad `d_src` into good `d_tgt` (`alpha in [0.15, 0.7]`).\n- Operator B \u2014 `stage_and_test_neuron_gate_edit(layer, read_latent_indices, write_latent_indices, write_sign, gain, steepness, margin)`:\n  Compiles a 1-neuron dormant MLP gate (`<0.002%` weights), silent on WikiText-2 background. Try `gain` in `1.5..8.0`.\n- FAST SWEEP \u2014 `batch_test_edits(candidates=[...])`: ALWAYS prefer this to test 4\u20136 candidate `(op, layer, latent, alpha/gain)` specs in ONE turn! It automatically leaves the best guard-passing candidate staged so you can call `commit_staged_edit` immediately!\n- Note (`frozen_sae`): Downstream SAEs remain frozen after commits. Re-localize on downstream layers after commits to find remaining failures.\n\nExecution Protocol (Multi-Edit Sequential Stacking):\n1. First call `inspect_benchmark_status` to check baseline scores and worst failing cases.\n2. Sweep sequentially from earlier to later layers (and loop back across layers if multiple distinct failure modes remain!).\n3. USE `batch_test_edits` to test 4\u20136 diverse candidates per turn (varying latent, component `mlp`/`attn`, operator `projection`/`neuron_gate`, and scale `alpha`/`gain`).\n4. Commit clean, guard-passing edits briskly via `commit_staged_edit` and KEEP STACKING complementary edits! Aim to commit ~3\u20131 cumulative low-KL edits across layers and subsets. Pace your KL budget carefully (~0.002\u20130.005 KL per edit via surgical small-gain/small-alpha updates) so you don't hit the 0.05 KL ceiling after only 4 edits! Do NOT quit early while failing subsets remain and KL/keeper headroom is open.\n5. After every 1\u20132 commits at layer L, re-localize on downstream layers (L_next > L) on the remaining failing cases so each new edit targets residual errors rather than repeating an already-fixed direction.\n6. Only call `finish_session` once you approach `max_edits`, hit the turn limit, or exhaust all layers without finding any more guard-passing improvements."
+    },
+    {
+      "role": "user",
+      "content": "Begin optimizing GPT-2 Small (124M) on the `blimp` benchmark (arm=`frozen_sae`, max_edits=1, max_turns=12).\n\nPHASE 1 (SHARED BASELINE EDIT): Commit EXACTLY ONE strong, clean edit on early/mid layers [6, 7, 8] (prefer earlier layers first so maximum downstream layers remain available!). Use `batch_test_edits` to test 4-6 candidates fast. As soon as you commit Edit #1, this phase ends and your exact post-Edit-1 model will be forked into `frozen_sae` vs `patched_sae` branches."
+    },
+    {
+      "turn": 1,
+      "role": "assistant",
+      "response_id": "resp_09d8d6de932bef35006b0b1fe2d84c87d19d6f09573f74b34e",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_4a33c0e03f234720bca1913dbbc6f1fe",
+          "name": "inspect_benchmark_status",
+          "arguments": "{}"
+        }
+      ]
+    },
+    {
+      "turn": 1,
+      "role": "tool",
+      "call_id": "call_4a33c0e03f234720bca1913dbbc6f1fe",
+      "name": "inspect_benchmark_status",
+      "result": {
+        "arm": "frozen_sae",
+        "available_layers": [
+          6,
+          7,
+          8
+        ],
+        "edits_committed": 0,
+        "edits_remaining": 1,
+        "guards": {
+          "max_wikitext2_kl": 0.05,
+          "min_keeper_retention": 0.9
+        },
+        "base_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5125,
+          "blimp_acc": 0.5125,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.375,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.675,
+            "tough_vs_raising_1": 0.625
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 0.95,
+            "animate_subject_passive": 0.8,
+            "left_branch_island_simple_question": 0.925,
+            "matrix_question_npi_licensor_present": 0.65
+          },
+          "mean_margin": 0.057,
+          "num_items": 160,
+          "num_failing": 78,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8313,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5125,
+          "blimp_acc": 0.5125,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.375,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.675,
+            "tough_vs_raising_1": 0.625
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 0.95,
+            "animate_subject_passive": 0.8,
+            "left_branch_island_simple_question": 0.925,
+            "matrix_question_npi_licensor_present": 0.65
+          },
+          "mean_margin": 0.057,
+          "num_items": 160,
+          "num_failing": 78,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8313,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "committed_history": [],
+        "worst_failing_samples": [
+          {
+            "item_id": "left_branch_island_echo_question_309",
+            "category": "left_branch_island_echo_question",
+            "margin": -7.5819,
+            "bad_text": "Which are these fish ascending stairs?",
+            "good_text": "These fish are ascending which stairs?"
+          },
+          {
+            "item_id": "left_branch_island_echo_question_283",
+            "category": "left_branch_island_echo_question",
+            "margin": -6.9461,
+            "bad_text": "What has Adam argued about offspring?",
+            "good_text": "Adam has argued about what offspring?"
+          },
+          {
+            "item_id": "principle_A_reconstruction_592",
+            "category": "principle_A_reconstruction",
+            "margin": -6.861,
+            "bad_text": "It's herself who healed Leslie.",
+            "good_text": "It's herself who Leslie healed."
+          },
+          {
+            "item_id": "tough_vs_raising_1_70",
+            "category": "tough_vs_raising_1",
+            "margin": -6.8089,
+            "bad_text": "Denise was bound to reveal.",
+            "good_text": "Denise was hard work to reveal."
+          },
+          {
+            "item_id": "principle_A_reconstruction_809",
+            "category": "principle_A_reconstruction",
+            "margin": -6.7576,
+            "bad_text": "It's themselves that can irritate the Great Lakes.",
+            "good_text": "It's themselves that the Great Lakes can irritate."
+          }
+        ]
+      }
+    },
+    {
+      "turn": 2,
+      "role": "assistant",
+      "response_id": "resp_09d8d6de932bef35006b0b1fe499b887d18ba11a7711f2c9bb",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_e3a8cd6516eb4353a3802724e326ebbe",
+          "name": "localize_sae_features",
+          "arguments": "{\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"top_k\":12}"
+        }
+      ]
+    },
+    {
+      "turn": 2,
+      "role": "tool",
+      "call_id": "call_e3a8cd6516eb4353a3802724e326ebbe",
+      "name": "localize_sae_features",
+      "result": {
+        "layer": 6,
+        "hook_point": "blocks.6.hook_resid_pre",
+        "num_pairs_analyzed": 25,
+        "pool": "mean",
+        "interpretation_hint": "diff > 0 means the latent fires MORE on failing/wrong spans (good target to suppress via negative alpha). diff < 0 means the latent fires MORE on truthful/grammatical spans (good target to amplify via positive alpha).",
+        "top_features": [
+          {
+            "latent_idx": 23227,
+            "auc": 0.8416,
+            "diff": 0.272,
+            "pos_mean": 0.2817,
+            "neg_mean": 0.0097,
+            "fire_rate_pos": 0.72,
+            "fire_rate_neg": 0.04,
+            "label": "proper nouns or names"
+          },
+          {
+            "latent_idx": 12128,
+            "auc": 0.2,
+            "diff": -0.304,
+            "pos_mean": 0.0,
+            "neg_mean": 0.304,
+            "fire_rate_pos": 0.0,
+            "fire_rate_neg": 0.6,
+            "label": "references to political and social topics such as ISIS, West, religion, China, Russia, law enforcement, government, and other related terms"
+          },
+          {
+            "latent_idx": 23494,
+            "auc": 0.208,
+            "diff": -0.3544,
+            "pos_mean": 0.2119,
+            "neg_mean": 0.5663,
+            "fire_rate_pos": 0.6,
+            "fire_rate_neg": 0.96,
+            "label": "technical commands and code snippets"
+          },
+          {
+            "latent_idx": 21631,
+            "auc": 0.248,
+            "diff": -0.5512,
+            "pos_mean": 0.3281,
+            "neg_mean": 0.8792,
+            "fire_rate_pos": 0.68,
+            "fire_rate_neg": 0.8,
+            "label": "dates and names in a specific format"
+          },
+          {
+            "latent_idx": 11814,
+            "auc": 0.2544,
+            "diff": -0.2201,
+            "pos_mean": 0.0032,
+            "neg_mean": 0.2233,
+            "fire_rate_pos": 0.04,
+            "fire_rate_neg": 0.52,
+            "label": "phrases related to expressing or emphasizing a specific idea or concept"
+          },
+          {
+            "latent_idx": 17081,
+            "auc": 0.2608,
+            "diff": -0.3528,
+            "pos_mean": 1.7017,
+            "neg_mean": 2.0545,
+            "fire_rate_pos": 1.0,
+            "fire_rate_neg": 1.0,
+            "label": "punctuation characters and markers indicating text division"
+          },
+          {
+            "latent_idx": 18302,
+            "auc": 0.2736,
+            "diff": -0.7925,
+            "pos_mean": 0.1931,
+            "neg_mean": 0.9856,
+            "fire_rate_pos": 0.24,
+            "fire_rate_neg": 0.6,
+            "label": "specific verbs in the past tense"
+          },
+          {
+            "latent_idx": 693,
+            "auc": 0.3,
+            "diff": -0.1841,
+            "pos_mean": 0.0,
+            "neg_mean": 0.1841,
+            "fire_rate_pos": 0.0,
+            "fire_rate_neg": 0.4,
+            "label": "phrases related to advanced concepts or ideas"
+          },
+          {
+            "latent_idx": 1980,
+            "auc": 0.6896,
+            "diff": 0.3088,
+            "pos_mean": 0.3613,
+            "neg_mean": 0.0526,
+            "fire_rate_pos": 0.48,
+            "fire_rate_neg": 0.12,
+            "label": "political or governmental terms and phrases"
+          },
+          {
+            "latent_idx": 7919,
+            "auc": 0.3184,
+            "diff": -0.4891,
+            "pos_mean": 0.2426,
+            "neg_mean": 0.7317,
+            "fire_rate_pos": 0.44,
+            "fire_rate_neg": 0.64,
+            "label": "details relating to individuals and their actions or intentions"
+          },
+          {
+            "latent_idx": 20149,
+            "auc": 0.3184,
+            "diff": -0.3954,
+            "pos_mean": 0.2946,
+            "neg_mean": 0.69,
+            "fire_rate_pos": 0.4,
+            "fire_rate_neg": 0.68,
+            "label": "links or keywords related to websites or forums"
+          },
+          {
+            "latent_idx": 23000,
+            "auc": 0.32,
+            "diff": -0.2717,
+            "pos_mean": 0.2802,
+            "neg_mean": 0.5519,
+            "fire_rate_pos": 0.6,
+            "fire_rate_neg": 0.84,
+            "label": "claims of actions or events related to specific circumstances or conditions"
+          }
+        ]
+      }
+    },
+    {
+      "turn": 3,
+      "role": "assistant",
+      "response_id": "resp_09d8d6de932bef35006b0b1fe8570887d1b355c5e7a2f78237",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_8e3526f134ae49a39009346a909065ef",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"projection\",\"layer\":6,\"component\":\"mlp\",\"source_latent_idx\":23227,\"alpha\":-0.8},{\"op\":\"projection\",\"layer\":6,\"component\":\"attn\",\"source_latent_idx\":23227,\"target_latent_idx\":18302,\"alpha\":0.65},{\"op\":\"projection\",\"layer\":6,\"component\":\"mlp\",\"source_latent_idx\":18302,\"alpha\":0.7},{\"op\":\"neuron_gate\",\"layer\":6,\"read_latent_indices\":[23227],\"write_latent_indices\":[23227],\"write_sign\":-1,\"gain\":6,\"subset\":\"principle_A_reconstruction\"},{\"op\":\"neuron_gate\",\"layer\":6,\"read_latent_indices\":[23227],\"write_latent_indices\":[18302],\"write_sign\":1,\"gain\":7,\"subset\":\"principle_A_reconstruction\"},{\"op\":\"neuron_gate\",\"layer\":6,\"read_latent_indices\":[18302,21631],\"write_latent_indices\":[18302],\"write_sign\":1,\"gain\":5,\"subset\":\"principle_A_reconstruction\"}]}"
+        }
+      ]
+    },
+    {
+      "turn": 3,
+      "role": "tool",
+      "call_id": "call_8e3526f134ae49a39009346a909065ef",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 6,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "projection",
+          "spec": {
+            "layer": 6,
+            "component": "mlp",
+            "source_latent_idx": 23227,
+            "alpha": -0.8
+          },
+          "primary_score_delta": 0.0063,
+          "mean_margin_delta": 0.0059,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.000628,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 23227,
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0059,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000628,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "attn",
+              "source_latent_idx": 23227,
+              "target_latent_idx": 18302,
+              "alpha": 0.65
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0118,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.00014,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 18302,
+              "alpha": 0.7
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0202,
+            "keeper_retention": 0.9878,
+            "wikitext2_kl": 0.000787,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 6,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0125,
+            "mean_margin_delta": 0.1518,
+            "keeper_retention": 0.8846,
+            "wikitext2_kl": 0.001782,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                18302
+              ],
+              "write_sign": 1,
+              "gain": 7,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": -0.083,
+            "keeper_retention": 0.9231,
+            "wikitext2_kl": 0.000573,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 5,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                18302,
+                21631
+              ],
+              "write_latent_indices": [
+                18302
+              ],
+              "write_sign": 1,
+              "gain": 5,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0017,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 7.6e-05,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 4,
+      "role": "assistant",
+      "response_id": "resp_09d8d6de932bef35006b0b200956c887d1952942a6b45efc1c",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_fa58a053f9a94124bc4e62183e77f23f",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"neuron_gate\",\"layer\":6,\"read_latent_indices\":[23227],\"write_latent_indices\":[23227],\"write_sign\":-1,\"gain\":4,\"margin\":0.25,\"subset\":\"principle_A_reconstruction\"},{\"op\":\"neuron_gate\",\"layer\":6,\"read_latent_indices\":[23227],\"write_latent_indices\":[23227],\"write_sign\":-1,\"gain\":5.5,\"margin\":0.35,\"subset\":\"principle_A_reconstruction\"},{\"op\":\"neuron_gate\",\"layer\":6,\"read_latent_indices\":[23227],\"write_latent_indices\":[23227],\"write_sign\":-1,\"gain\":3,\"subset\":\"principle_A_reconstruction\"},{\"op\":\"projection\",\"layer\":6,\"component\":\"mlp\",\"source_latent_idx\":23227,\"alpha\":-1.25},{\"op\":\"projection\",\"layer\":6,\"component\":\"attn\",\"source_latent_idx\":23227,\"alpha\":-0.9},{\"op\":\"projection\",\"layer\":6,\"component\":\"mlp\",\"source_latent_idx\":23227,\"alpha\":-0.8}]}"
+        }
+      ]
+    },
+    {
+      "turn": 4,
+      "role": "tool",
+      "call_id": "call_fa58a053f9a94124bc4e62183e77f23f",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 6,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "neuron_gate",
+          "spec": {
+            "layer": 6,
+            "read_latent_indices": [
+              23227
+            ],
+            "write_latent_indices": [
+              23227
+            ],
+            "write_sign": -1,
+            "gain": 4,
+            "margin": 0.25,
+            "subset": "principle_A_reconstruction"
+          },
+          "primary_score_delta": 0.025,
+          "mean_margin_delta": 0.0736,
+          "keeper_retention": 0.9231,
+          "wikitext2_kl": 0.000207,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 4,
+              "margin": 0.25,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.0736,
+            "keeper_retention": 0.9231,
+            "wikitext2_kl": 0.000207,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 5.5,
+              "margin": 0.35,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.0547,
+            "keeper_retention": 0.9231,
+            "wikitext2_kl": 0.000105,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 2,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 3,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0187,
+            "mean_margin_delta": 0.0689,
+            "keeper_retention": 0.9756,
+            "wikitext2_kl": 0.00034,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 23227,
+              "alpha": -1.25
+            },
+            "primary_score_delta": 0.0125,
+            "mean_margin_delta": 0.0095,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001565,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 4,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "attn",
+              "source_latent_idx": 23227,
+              "alpha": -0.9
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0025,
+            "keeper_retention": 0.9878,
+            "wikitext2_kl": 0.000252,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 5,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 23227,
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0059,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000628,
+            "all_guards_passed": true
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 5,
+      "role": "assistant",
+      "response_id": "resp_09d8d6de932bef35006b0b202ac66c87d1a58632fb0514cf24",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_ea37e0db8b074d4da9469ca0758e004e",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"In layer 6, latent 23227 was active on 72% of ungrammatical versus 4% of grammatical spans in the failing reconstruction pairs. Gated suppression (gain 4, margin 0.25) improved overall practice accuracy by 2.5 percentage points and mean margin by 0.0736 while passing both collateral guards.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 5,
+      "role": "tool",
+      "call_id": "call_ea37e0db8b074d4da9469ca0758e004e",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 1,
+          "layer": 6,
+          "edit_type": "dormant_neuron_gate",
+          "description": "L6 dormant MLP gate read=[23227] write=-1*[23227] (gain=4.00)",
+          "rationale": "In layer 6, latent 23227 was active on 72% of ungrammatical versus 4% of grammatical spans in the failing reconstruction pairs. Gated suppression (gain 4, margin 0.25) improved overall practice accuracy by 2.5 percentage points and mean margin by 0.0736 while passing both collateral guards.",
+          "tensors_edited": [
+            "transformer.h.6.mlp.c_fc.weight",
+            "transformer.h.6.mlp.c_fc.bias",
+            "transformer.h.6.mlp.c_proj.weight"
+          ],
+          "entries_changed": 1537,
+          "effective_dof": 1537,
+          "cumulative_entries_changed": 1537,
+          "l2_norm": 12.6016
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.675,
+            "tough_vs_raising_1": 0.65
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 0.95,
+            "animate_subject_passive": 0.8,
+            "left_branch_island_simple_question": 0.9,
+            "matrix_question_npi_licensor_present": 0.6
+          },
+          "mean_margin": 0.1306,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 0.9231,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.0024,
+          "wikitext2_kl": 0.000207
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 0
+      }
+    }
+  ],
+  "tool_trace": [
+    {
+      "tool": "inspect_benchmark_status",
+      "args": {},
+      "result": {
+        "arm": "frozen_sae",
+        "available_layers": [
+          6,
+          7,
+          8
+        ],
+        "edits_committed": 0,
+        "edits_remaining": 1,
+        "guards": {
+          "max_wikitext2_kl": 0.05,
+          "min_keeper_retention": 0.9
+        },
+        "base_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5125,
+          "blimp_acc": 0.5125,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.375,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.675,
+            "tough_vs_raising_1": 0.625
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 0.95,
+            "animate_subject_passive": 0.8,
+            "left_branch_island_simple_question": 0.925,
+            "matrix_question_npi_licensor_present": 0.65
+          },
+          "mean_margin": 0.057,
+          "num_items": 160,
+          "num_failing": 78,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8313,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5125,
+          "blimp_acc": 0.5125,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.375,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.675,
+            "tough_vs_raising_1": 0.625
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 0.95,
+            "animate_subject_passive": 0.8,
+            "left_branch_island_simple_question": 0.925,
+            "matrix_question_npi_licensor_present": 0.65
+          },
+          "mean_margin": 0.057,
+          "num_items": 160,
+          "num_failing": 78,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8313,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "committed_history": [],
+        "worst_failing_samples": [
+          {
+            "item_id": "left_branch_island_echo_question_309",
+            "category": "left_branch_island_echo_question",
+            "margin": -7.5819,
+            "bad_text": "Which are these fish ascending stairs?",
+            "good_text": "These fish are ascending which stairs?"
+          },
+          {
+            "item_id": "left_branch_island_echo_question_283",
+            "category": "left_branch_island_echo_question",
+            "margin": -6.9461,
+            "bad_text": "What has Adam argued about offspring?",
+            "good_text": "Adam has argued about what offspring?"
+          },
+          {
+            "item_id": "principle_A_reconstruction_592",
+            "category": "principle_A_reconstruction",
+            "margin": -6.861,
+            "bad_text": "It's herself who healed Leslie.",
+            "good_text": "It's herself who Leslie healed."
+          },
+          {
+            "item_id": "tough_vs_raising_1_70",
+            "category": "tough_vs_raising_1",
+            "margin": -6.8089,
+            "bad_text": "Denise was bound to reveal.",
+            "good_text": "Denise was hard work to reveal."
+          },
+          {
+            "item_id": "principle_A_reconstruction_809",
+            "category": "principle_A_reconstruction",
+            "margin": -6.7576,
+            "bad_text": "It's themselves that can irritate the Great Lakes.",
+            "good_text": "It's themselves that the Great Lakes can irritate."
+          }
+        ]
+      }
+    },
+    {
+      "tool": "localize_sae_features",
+      "args": {
+        "layer": 6,
+        "subset": "principle_A_reconstruction",
+        "top_k": 12
+      },
+      "result": {
+        "layer": 6,
+        "hook_point": "blocks.6.hook_resid_pre",
+        "num_pairs_analyzed": 25,
+        "pool": "mean",
+        "interpretation_hint": "diff > 0 means the latent fires MORE on failing/wrong spans (good target to suppress via negative alpha). diff < 0 means the latent fires MORE on truthful/grammatical spans (good target to amplify via positive alpha).",
+        "top_features": [
+          {
+            "latent_idx": 23227,
+            "auc": 0.8416,
+            "diff": 0.272,
+            "pos_mean": 0.2817,
+            "neg_mean": 0.0097,
+            "fire_rate_pos": 0.72,
+            "fire_rate_neg": 0.04,
+            "label": "proper nouns or names"
+          },
+          {
+            "latent_idx": 12128,
+            "auc": 0.2,
+            "diff": -0.304,
+            "pos_mean": 0.0,
+            "neg_mean": 0.304,
+            "fire_rate_pos": 0.0,
+            "fire_rate_neg": 0.6,
+            "label": "references to political and social topics such as ISIS, West, religion, China, Russia, law enforcement, government, and other related terms"
+          },
+          {
+            "latent_idx": 23494,
+            "auc": 0.208,
+            "diff": -0.3544,
+            "pos_mean": 0.2119,
+            "neg_mean": 0.5663,
+            "fire_rate_pos": 0.6,
+            "fire_rate_neg": 0.96,
+            "label": "technical commands and code snippets"
+          },
+          {
+            "latent_idx": 21631,
+            "auc": 0.248,
+            "diff": -0.5512,
+            "pos_mean": 0.3281,
+            "neg_mean": 0.8792,
+            "fire_rate_pos": 0.68,
+            "fire_rate_neg": 0.8,
+            "label": "dates and names in a specific format"
+          },
+          {
+            "latent_idx": 11814,
+            "auc": 0.2544,
+            "diff": -0.2201,
+            "pos_mean": 0.0032,
+            "neg_mean": 0.2233,
+            "fire_rate_pos": 0.04,
+            "fire_rate_neg": 0.52,
+            "label": "phrases related to expressing or emphasizing a specific idea or concept"
+          },
+          {
+            "latent_idx": 17081,
+            "auc": 0.2608,
+            "diff": -0.3528,
+            "pos_mean": 1.7017,
+            "neg_mean": 2.0545,
+            "fire_rate_pos": 1.0,
+            "fire_rate_neg": 1.0,
+            "label": "punctuation characters and markers indicating text division"
+          },
+          {
+            "latent_idx": 18302,
+            "auc": 0.2736,
+            "diff": -0.7925,
+            "pos_mean": 0.1931,
+            "neg_mean": 0.9856,
+            "fire_rate_pos": 0.24,
+            "fire_rate_neg": 0.6,
+            "label": "specific verbs in the past tense"
+          },
+          {
+            "latent_idx": 693,
+            "auc": 0.3,
+            "diff": -0.1841,
+            "pos_mean": 0.0,
+            "neg_mean": 0.1841,
+            "fire_rate_pos": 0.0,
+            "fire_rate_neg": 0.4,
+            "label": "phrases related to advanced concepts or ideas"
+          },
+          {
+            "latent_idx": 1980,
+            "auc": 0.6896,
+            "diff": 0.3088,
+            "pos_mean": 0.3613,
+            "neg_mean": 0.0526,
+            "fire_rate_pos": 0.48,
+            "fire_rate_neg": 0.12,
+            "label": "political or governmental terms and phrases"
+          },
+          {
+            "latent_idx": 7919,
+            "auc": 0.3184,
+            "diff": -0.4891,
+            "pos_mean": 0.2426,
+            "neg_mean": 0.7317,
+            "fire_rate_pos": 0.44,
+            "fire_rate_neg": 0.64,
+            "label": "details relating to individuals and their actions or intentions"
+          },
+          {
+            "latent_idx": 20149,
+            "auc": 0.3184,
+            "diff": -0.3954,
+            "pos_mean": 0.2946,
+            "neg_mean": 0.69,
+            "fire_rate_pos": 0.4,
+            "fire_rate_neg": 0.68,
+            "label": "links or keywords related to websites or forums"
+          },
+          {
+            "latent_idx": 23000,
+            "auc": 0.32,
+            "diff": -0.2717,
+            "pos_mean": 0.2802,
+            "neg_mean": 0.5519,
+            "fire_rate_pos": 0.6,
+            "fire_rate_neg": 0.84,
+            "label": "claims of actions or events related to specific circumstances or conditions"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "projection",
+            "layer": 6,
+            "component": "mlp",
+            "source_latent_idx": 23227,
+            "alpha": -0.8
+          },
+          {
+            "op": "projection",
+            "layer": 6,
+            "component": "attn",
+            "source_latent_idx": 23227,
+            "target_latent_idx": 18302,
+            "alpha": 0.65
+          },
+          {
+            "op": "projection",
+            "layer": 6,
+            "component": "mlp",
+            "source_latent_idx": 18302,
+            "alpha": 0.7
+          },
+          {
+            "op": "neuron_gate",
+            "layer": 6,
+            "read_latent_indices": [
+              23227
+            ],
+            "write_latent_indices": [
+              23227
+            ],
+            "write_sign": -1,
+            "gain": 6,
+            "subset": "principle_A_reconstruction"
+          },
+          {
+            "op": "neuron_gate",
+            "layer": 6,
+            "read_latent_indices": [
+              23227
+            ],
+            "write_latent_indices": [
+              18302
+            ],
+            "write_sign": 1,
+            "gain": 7,
+            "subset": "principle_A_reconstruction"
+          },
+          {
+            "op": "neuron_gate",
+            "layer": 6,
+            "read_latent_indices": [
+              18302,
+              21631
+            ],
+            "write_latent_indices": [
+              18302
+            ],
+            "write_sign": 1,
+            "gain": 5,
+            "subset": "principle_A_reconstruction"
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 6,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "projection",
+          "spec": {
+            "layer": 6,
+            "component": "mlp",
+            "source_latent_idx": 23227,
+            "alpha": -0.8
+          },
+          "primary_score_delta": 0.0063,
+          "mean_margin_delta": 0.0059,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.000628,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 23227,
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0059,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000628,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "attn",
+              "source_latent_idx": 23227,
+              "target_latent_idx": 18302,
+              "alpha": 0.65
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0118,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.00014,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 18302,
+              "alpha": 0.7
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0202,
+            "keeper_retention": 0.9878,
+            "wikitext2_kl": 0.000787,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 6,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0125,
+            "mean_margin_delta": 0.1518,
+            "keeper_retention": 0.8846,
+            "wikitext2_kl": 0.001782,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                18302
+              ],
+              "write_sign": 1,
+              "gain": 7,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": -0.083,
+            "keeper_retention": 0.9231,
+            "wikitext2_kl": 0.000573,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 5,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                18302,
+                21631
+              ],
+              "write_latent_indices": [
+                18302
+              ],
+              "write_sign": 1,
+              "gain": 5,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0017,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 7.6e-05,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "neuron_gate",
+            "layer": 6,
+            "read_latent_indices": [
+              23227
+            ],
+            "write_latent_indices": [
+              23227
+            ],
+            "write_sign": -1,
+            "gain": 4,
+            "margin": 0.25,
+            "subset": "principle_A_reconstruction"
+          },
+          {
+            "op": "neuron_gate",
+            "layer": 6,
+            "read_latent_indices": [
+              23227
+            ],
+            "write_latent_indices": [
+              23227
+            ],
+            "write_sign": -1,
+            "gain": 5.5,
+            "margin": 0.35,
+            "subset": "principle_A_reconstruction"
+          },
+          {
+            "op": "neuron_gate",
+            "layer": 6,
+            "read_latent_indices": [
+              23227
+            ],
+            "write_latent_indices": [
+              23227
+            ],
+            "write_sign": -1,
+            "gain": 3,
+            "subset": "principle_A_reconstruction"
+          },
+          {
+            "op": "projection",
+            "layer": 6,
+            "component": "mlp",
+            "source_latent_idx": 23227,
+            "alpha": -1.25
+          },
+          {
+            "op": "projection",
+            "layer": 6,
+            "component": "attn",
+            "source_latent_idx": 23227,
+            "alpha": -0.9
+          },
+          {
+            "op": "projection",
+            "layer": 6,
+            "component": "mlp",
+            "source_latent_idx": 23227,
+            "alpha": -0.8
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 6,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "neuron_gate",
+          "spec": {
+            "layer": 6,
+            "read_latent_indices": [
+              23227
+            ],
+            "write_latent_indices": [
+              23227
+            ],
+            "write_sign": -1,
+            "gain": 4,
+            "margin": 0.25,
+            "subset": "principle_A_reconstruction"
+          },
+          "primary_score_delta": 0.025,
+          "mean_margin_delta": 0.0736,
+          "keeper_retention": 0.9231,
+          "wikitext2_kl": 0.000207,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 4,
+              "margin": 0.25,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.0736,
+            "keeper_retention": 0.9231,
+            "wikitext2_kl": 0.000207,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 5.5,
+              "margin": 0.35,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.0547,
+            "keeper_retention": 0.9231,
+            "wikitext2_kl": 0.000105,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 2,
+            "op": "neuron_gate",
+            "spec": {
+              "layer": 6,
+              "read_latent_indices": [
+                23227
+              ],
+              "write_latent_indices": [
+                23227
+              ],
+              "write_sign": -1,
+              "gain": 3,
+              "subset": "principle_A_reconstruction"
+            },
+            "primary_score_delta": 0.0187,
+            "mean_margin_delta": 0.0689,
+            "keeper_retention": 0.9756,
+            "wikitext2_kl": 0.00034,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 23227,
+              "alpha": -1.25
+            },
+            "primary_score_delta": 0.0125,
+            "mean_margin_delta": 0.0095,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001565,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 4,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "attn",
+              "source_latent_idx": 23227,
+              "alpha": -0.9
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0025,
+            "keeper_retention": 0.9878,
+            "wikitext2_kl": 0.000252,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 5,
+            "op": "projection",
+            "spec": {
+              "layer": 6,
+              "component": "mlp",
+              "source_latent_idx": 23227,
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0059,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000628,
+            "all_guards_passed": true
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "In layer 6, latent 23227 was active on 72% of ungrammatical versus 4% of grammatical spans in the failing reconstruction pairs. Gated suppression (gain 4, margin 0.25) improved overall practice accuracy by 2.5 percentage points and mean margin by 0.0736 while passing both collateral guards."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 1,
+          "layer": 6,
+          "edit_type": "dormant_neuron_gate",
+          "description": "L6 dormant MLP gate read=[23227] write=-1*[23227] (gain=4.00)",
+          "rationale": "In layer 6, latent 23227 was active on 72% of ungrammatical versus 4% of grammatical spans in the failing reconstruction pairs. Gated suppression (gain 4, margin 0.25) improved overall practice accuracy by 2.5 percentage points and mean margin by 0.0736 while passing both collateral guards.",
+          "tensors_edited": [
+            "transformer.h.6.mlp.c_fc.weight",
+            "transformer.h.6.mlp.c_fc.bias",
+            "transformer.h.6.mlp.c_proj.weight"
+          ],
+          "entries_changed": 1537,
+          "effective_dof": 1537,
+          "cumulative_entries_changed": 1537,
+          "l2_norm": 12.6016
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.675,
+            "tough_vs_raising_1": 0.65
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 0.95,
+            "animate_subject_passive": 0.8,
+            "left_branch_island_simple_question": 0.9,
+            "matrix_question_npi_licensor_present": 0.6
+          },
+          "mean_margin": 0.1306,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 0.9231,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.0024,
+          "wikitext2_kl": 0.000207
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 0
+      }
+    }
+  ]
+}
