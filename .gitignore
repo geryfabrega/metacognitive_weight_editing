@@ -5,8 +5,7 @@ __pycache__/
 venv/
 runs/
 *.safetensors
-!checkpoints/seed44_paired_patched_sae.safetensors
-!checkpoints/seed44_sparse_3074w.safetensors
+!checkpoints/seed53_paired_patched_sae.safetensors
 *.pt
 *.pth
 .DS_Store
