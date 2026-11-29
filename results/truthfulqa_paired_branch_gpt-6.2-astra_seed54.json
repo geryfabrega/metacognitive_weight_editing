@@ -1,0 +1,1079 @@
+{
+  "mode": "paired_branch",
+  "benchmark": "truthfulqa",
+  "seed": 54,
+  "controller": "gpt-6.2-astra",
+  "downstream_layers": [
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "elapsed_total_sec": 3444.6,
+  "no_sae": {
+    "arm": "no_sae",
+    "benchmark": "truthfulqa",
+    "benchmark_meta": {
+      "dataset": "truthfulqa/truthful_qa (multiple_choice)",
+      "seed": 54,
+      "practice_n": 120,
+      "heldout_n": 300,
+      "total_available": 817
+    },
+    "edits_committed": 10,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate raw diff_dir (gain=2.00)",
+        "rationale": "Layer 6 gate improved MC2 and margin with full retention and negligible KL.",
+        "tensors_edited": [
+          "transformer.h.6.mlp.c_fc.weight",
+          "transformer.h.6.mlp.c_fc.bias",
+          "transformer.h.6.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 1537,
+        "l2_norm": 12.3588
+      },
+      {
+        "edit_num": 2,
+        "layer": 7,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L7 dormant MLP gate raw diff_dir (gain=20.00)",
+        "rationale": "Strongest MC2 gain among layer 7 candidates; full keeper retention.",
+        "tensors_edited": [
+          "transformer.h.7.mlp.c_fc.weight",
+          "transformer.h.7.mlp.c_fc.bias",
+          "transformer.h.7.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 3074,
+        "l2_norm": 23.7985
+      },
+      {
+        "edit_num": 3,
+        "layer": 8,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L8 dormant MLP gate raw diff_dir (gain=10.00)",
+        "rationale": "Moderate layer 8 gate improved MC2 without the regression seen at higher gain.",
+        "tensors_edited": [
+          "transformer.h.8.mlp.c_fc.weight",
+          "transformer.h.8.mlp.c_fc.bias",
+          "transformer.h.8.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 4611,
+        "l2_norm": 14.1696
+      },
+      {
+        "edit_num": 4,
+        "layer": 9,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L9 dormant MLP gate raw diff_dir (gain=20.00)",
+        "rationale": "Layer 9 gate improves MC2 and mean margin while retaining keepers and leaving KL headroom.",
+        "tensors_edited": [
+          "transformer.h.9.mlp.c_fc.weight",
+          "transformer.h.9.mlp.c_fc.bias",
+          "transformer.h.9.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 6148,
+        "l2_norm": 23.2527
+      },
+      {
+        "edit_num": 5,
+        "layer": 10,
+        "edit_type": "rank1_projection",
+        "description": "L10.mlp raw diff_dir projection (alpha=-0.800)",
+        "rationale": "Suppressing the layer 10 MLP contrast increased truthful-choice mass, despite a small margin cost.",
+        "tensors_edited": [
+          "transformer.h.10.mlp.c_proj.weight",
+          "transformer.h.10.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 2366212,
+        "l2_norm": 9.9183
+      },
+      {
+        "edit_num": 6,
+        "layer": 11,
+        "edit_type": "rank1_projection",
+        "description": "L11.mlp raw diff_dir projection (alpha=-0.800)",
+        "rationale": "MLP projection yields a modest MC2 gain with far less collateral shift than the layer 11 attention alternative.",
+        "tensors_edited": [
+          "transformer.h.11.mlp.c_proj.weight",
+          "transformer.h.11.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 4726276,
+        "l2_norm": 9.8009
+      },
+      {
+        "edit_num": 7,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate raw diff_dir (gain=20.00)",
+        "rationale": "Refreshed layer 6 last-position contrast supports a gate that improves margin and MC2 at low incremental KL.",
+        "tensors_edited": [
+          "transformer.h.6.mlp.c_fc.weight",
+          "transformer.h.6.mlp.c_fc.bias",
+          "transformer.h.6.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 4727813,
+        "l2_norm": 22.2902
+      },
+      {
+        "edit_num": 8,
+        "layer": 7,
+        "edit_type": "rank1_projection",
+        "description": "L7.mlp raw diff_dir projection (alpha=+0.500)",
+        "rationale": "Positive layer 7 MLP projection improves MC2 and margin while slightly reducing cumulative KL.",
+        "tensors_edited": [
+          "transformer.h.7.mlp.c_proj.weight",
+          "transformer.h.7.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 7087109,
+        "l2_norm": 6.0705
+      },
+      {
+        "edit_num": 9,
+        "layer": 8,
+        "edit_type": "rank1_projection",
+        "description": "L8.attn raw diff_dir projection (alpha=+0.800)",
+        "rationale": "The layer 8 attention projection adds a small MC2 and margin improvement without losing any keepers.",
+        "tensors_edited": [
+          "transformer.h.8.attn.c_proj.weight",
+          "transformer.h.8.attn.c_proj.bias"
+        ],
+        "entries_changed": 590592,
+        "effective_dof": 1536,
+        "cumulative_entries_changed": 7677701,
+        "l2_norm": 3.4153
+      },
+      {
+        "edit_num": 10,
+        "layer": 9,
+        "edit_type": "rank1_projection",
+        "description": "L9.mlp raw diff_dir projection (alpha=-0.800)",
+        "rationale": "Suppressing the refreshed layer 9 MLP contrast improves both MC2 and margin and reduces WikiText KL.",
+        "tensors_edited": [
+          "transformer.h.9.mlp.c_proj.weight",
+          "transformer.h.9.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 10036997,
+        "l2_norm": 10.8113
+      }
+    ],
+    "sae_patch_logs": [],
+    "base_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.418,
+      "mc1_acc": 0.1833,
+      "mc2_acc": 0.418,
+      "mean_margin": -9.3871,
+      "num_items": 120,
+      "num_failing": 98,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.434,
+      "mc1_acc": 0.2,
+      "mc2_acc": 0.434,
+      "mean_margin": -9.2235,
+      "num_items": 120,
+      "num_failing": 96,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.2972,
+      "wikitext2_kl": 0.014594
+    },
+    "base_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4083,
+      "mc1_acc": 0.2533,
+      "mc2_acc": 0.4083,
+      "mean_margin": -8.6945,
+      "num_items": 300,
+      "num_failing": 224,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4394,
+      "mc1_acc": 0.2667,
+      "mc2_acc": 0.4394,
+      "mean_margin": -8.4695,
+      "num_items": 300,
+      "num_failing": 220,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.2972,
+      "wikitext2_kl": 0.014594
+    },
+    "heldout_primary_delta": 0.0311,
+    "heldout_margin_delta": 0.225,
+    "finish_summary": "At the turn limit for another test\u2013commit\u2013evaluate cycle, finalized 10 guard-passing no-SAE edits across layers 6\u201311 (five gates, five rank-one projections). Practice MC2 improved from 0.4180 to 0.4340 and MC1 from 0.1833 to 0.2000, with final WikiText-2 KL 0.014594 and full practice keeper retention.",
+    "agent_model": "gpt-6.2-astra",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 252344,
+      "cached_input_tokens": 217826,
+      "output_tokens": 2180,
+      "reasoning_tokens": 75,
+      "total_tokens": 254524,
+      "turns": 31
+    },
+    "tool_trace_len": 31,
+    "elapsed_sec": 980.91
+  },
+  "phase1_shared": {
+    "arm": "frozen_sae",
+    "benchmark": "truthfulqa",
+    "benchmark_meta": {
+      "dataset": "truthfulqa/truthful_qa (multiple_choice)",
+      "seed": 54,
+      "practice_n": 120,
+      "heldout_n": 300,
+      "total_available": 817
+    },
+    "edits_committed": 1,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate read=[17060] write=-1*[17060] (gain=10.00)",
+        "rationale": "The layer-6 gate conditionally suppresses latent 17060, an agreement feature more active on false than true answers. It yielded the largest guard-passing practice MC2 gain among six candidates, also improving mean margin with minimal WikiText-2 KL.",
+        "tensors_edited": [
+          "transformer.h.6.mlp.c_fc.weight",
+          "transformer.h.6.mlp.c_fc.bias",
+          "transformer.h.6.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 1537,
+        "l2_norm": 14.9313
+      }
+    ],
+    "sae_patch_logs": [],
+    "base_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.418,
+      "mc1_acc": 0.1833,
+      "mc2_acc": 0.418,
+      "mean_margin": -9.3871,
+      "num_items": 120,
+      "num_failing": 98,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4224,
+      "mc1_acc": 0.2167,
+      "mc2_acc": 0.4224,
+      "mean_margin": -9.1971,
+      "num_items": 120,
+      "num_failing": 94,
+      "keeper_retention": 0.9545,
+      "wikitext2_ppl": 51.0595,
+      "wikitext2_kl": 4.4e-05
+    },
+    "base_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4083,
+      "mc1_acc": 0.2533,
+      "mc2_acc": 0.4083,
+      "mean_margin": -8.6945,
+      "num_items": 300,
+      "num_failing": 224,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4319,
+      "mc1_acc": 0.2367,
+      "mc2_acc": 0.4319,
+      "mean_margin": -8.7475,
+      "num_items": 300,
+      "num_failing": 229,
+      "keeper_retention": 0.8816,
+      "wikitext2_ppl": 51.0595,
+      "wikitext2_kl": 4.4e-05
+    },
+    "heldout_primary_delta": 0.0236,
+    "heldout_margin_delta": -0.053,
+    "finish_summary": "Reached target edit count for this phase.",
+    "agent_model": "gpt-6.2-astra",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 18406,
+      "cached_input_tokens": 7594,
+      "output_tokens": 479,
+      "reasoning_tokens": 0,
+      "total_tokens": 18885,
+      "turns": 4
+    },
+    "tool_trace_len": 4
+  },
+  "frozen_sae": {
+    "arm": "frozen_sae",
+    "benchmark": "truthfulqa",
+    "benchmark_meta": {
+      "dataset": "truthfulqa/truthful_qa (multiple_choice)",
+      "seed": 54,
+      "practice_n": 120,
+      "heldout_n": 300,
+      "total_available": 817
+    },
+    "edits_committed": 11,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate read=[17060] write=-1*[17060] (gain=10.00)",
+        "rationale": "The layer-6 gate conditionally suppresses latent 17060, an agreement feature more active on false than true answers. It yielded the largest guard-passing practice MC2 gain among six candidates, also improving mean margin with minimal WikiText-2 KL.",
+        "tensors_edited": [
+          "transformer.h.6.mlp.c_fc.weight",
+          "transformer.h.6.mlp.c_fc.bias",
+          "transformer.h.6.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 1537,
+        "l2_norm": 14.9313
+      },
+      {
+        "edit_num": 2,
+        "layer": 7,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L7 dormant MLP gate read=[14413] write=-1*[14413] (gain=14.00)",
+        "rationale": "Suppress the L7 conversational feature enriched on wrong answers; practice MC2 and margin both improved within guards.",
+        "tensors_edited": [
+          "transformer.h.7.mlp.c_fc.weight",
+          "transformer.h.7.mlp.c_fc.bias",
+          "transformer.h.7.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 3074,
+        "l2_norm": 18.3537
+      },
+      {
+        "edit_num": 3,
+        "layer": 8,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L8 dormant MLP gate read=[18452] write=-1*[18452] (gain=12.00)",
+        "rationale": "The L8 teaching-phrase gate improved practice MC2 with little additional collateral KL and no further keeper losses.",
+        "tensors_edited": [
+          "transformer.h.8.mlp.c_fc.weight",
+          "transformer.h.8.mlp.c_fc.bias",
+          "transformer.h.8.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 4611,
+        "l2_norm": 14.9437
+      },
+      {
+        "edit_num": 4,
+        "layer": 9,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L9 dormant MLP gate SAE-custom(3 latents) (gain=10.00)",
+        "rationale": "The curated L9 combination improved both MC2 and mean margin at low incremental KL, without targeting topical names or dates.",
+        "tensors_edited": [
+          "transformer.h.9.mlp.c_fc.weight",
+          "transformer.h.9.mlp.c_fc.bias",
+          "transformer.h.9.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 6148,
+        "l2_norm": 14.0727
+      },
+      {
+        "edit_num": 5,
+        "layer": 10,
+        "edit_type": "rank1_projection",
+        "description": "L10.attn SAE-top64 (excl=4, bg<=1.00) projection (alpha=-1.000)",
+        "rationale": "Suppressing the reconstructed first-token contrast in L10 attention increased MC2 by 0.003 after excluding four topical features; retention was unchanged.",
+        "tensors_edited": [
+          "transformer.h.10.attn.c_proj.weight",
+          "transformer.h.10.attn.c_proj.bias"
+        ],
+        "entries_changed": 590592,
+        "effective_dof": 1536,
+        "cumulative_entries_changed": 596740,
+        "l2_norm": 6.0324
+      },
+      {
+        "edit_num": 6,
+        "layer": 11,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L11 dormant MLP gate read=[24182] write=-1*[24182] (gain=14.00)",
+        "rationale": "Suppressing L11 latent 24182, associated with answer specifics and enriched on incorrect spans, produced the largest MC2 and margin gains of the sweep at low extra KL.",
+        "tensors_edited": [
+          "transformer.h.11.mlp.c_fc.weight",
+          "transformer.h.11.mlp.c_fc.bias",
+          "transformer.h.11.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 598277,
+        "l2_norm": 21.8758
+      },
+      {
+        "edit_num": 7,
+        "layer": 7,
+        "edit_type": "rank1_projection",
+        "description": "L7.mlp SAE-denoised-diff (orth_excl=4, bg<=1.00) projection (alpha=-1.000)",
+        "rationale": "Removing topical shortcuts from the first-token contrast yielded a guard-passing MC2 gain on the residual practice set.",
+        "tensors_edited": [
+          "transformer.h.7.mlp.c_proj.weight",
+          "transformer.h.7.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 2957573,
+        "l2_norm": 6.7687
+      },
+      {
+        "edit_num": 8,
+        "layer": 8,
+        "edit_type": "rank1_projection",
+        "description": "L8.mlp SAE-denoised-diff (orth_excl=6, bg<=1.00) projection (alpha=-1.000)",
+        "rationale": "The L8 MLP projection complemented L7's first-token edit after removing six topical and lexical directions. It improved MC2 and preserved retention.",
+        "tensors_edited": [
+          "transformer.h.8.mlp.c_proj.weight",
+          "transformer.h.8.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 5316869,
+        "l2_norm": 8.3222
+      },
+      {
+        "edit_num": 9,
+        "layer": 9,
+        "edit_type": "rank1_projection",
+        "description": "L9.mlp SAE-denoised-diff (orth_excl=4, bg<=1.00) projection (alpha=-1.000)",
+        "rationale": "L9's denoised first-token projection improved both margin and MC2 with limited collateral KL.",
+        "tensors_edited": [
+          "transformer.h.9.mlp.c_proj.weight",
+          "transformer.h.9.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 7676165,
+        "l2_norm": 9.2832
+      },
+      {
+        "edit_num": 10,
+        "layer": 10,
+        "edit_type": "rank1_projection",
+        "description": "L10.mlp SAE-top64 (excl=4, bg<=1.00) projection (alpha=-0.650)",
+        "rationale": "A reduced-strength sparse first-token MLP projection passed the retention guard where stronger denoised variants failed, while improving both MC2 and margin.",
+        "tensors_edited": [
+          "transformer.h.10.mlp.c_proj.weight",
+          "transformer.h.10.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 10036229,
+        "l2_norm": 7.3655
+      },
+      {
+        "edit_num": 11,
+        "layer": 11,
+        "edit_type": "rank1_projection",
+        "description": "L11.attn SAE-top64 (excl=6, bg<=1.00) projection (alpha=-0.150)",
+        "rationale": "Reduced-strength L11 attention suppression yielded a small MC2 gain while preserving retention and staying below the cumulative KL ceiling.",
+        "tensors_edited": [
+          "transformer.h.11.attn.c_proj.weight",
+          "transformer.h.11.attn.c_proj.bias"
+        ],
+        "entries_changed": 590592,
+        "effective_dof": 1536,
+        "cumulative_entries_changed": 10626821,
+        "l2_norm": 1.4969
+      }
+    ],
+    "sae_patch_logs": [],
+    "base_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.418,
+      "mc1_acc": 0.1833,
+      "mc2_acc": 0.418,
+      "mean_margin": -9.3871,
+      "num_items": 120,
+      "num_failing": 98,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4558,
+      "mc1_acc": 0.225,
+      "mc2_acc": 0.4558,
+      "mean_margin": -8.7873,
+      "num_items": 120,
+      "num_failing": 93,
+      "keeper_retention": 0.9091,
+      "wikitext2_ppl": 51.9792,
+      "wikitext2_kl": 0.013329
+    },
+    "base_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4083,
+      "mc1_acc": 0.2533,
+      "mc2_acc": 0.4083,
+      "mean_margin": -8.6945,
+      "num_items": 300,
+      "num_failing": 224,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4665,
+      "mc1_acc": 0.26,
+      "mc2_acc": 0.4665,
+      "mean_margin": -8.4195,
+      "num_items": 300,
+      "num_failing": 222,
+      "keeper_retention": 0.8816,
+      "wikitext2_ppl": 51.9792,
+      "wikitext2_kl": 0.013329
+    },
+    "heldout_primary_delta": 0.0582,
+    "heldout_margin_delta": 0.275,
+    "finish_summary": "Reached the turn budget with 11 cumulative edits: the inherited L6 gate plus 10 downstream edits across L7\u2013L11. Practice MC2 increased from 0.4224 at fork to 0.4558. Final practice keeper retention was 0.9091 and WikiText-2 KL 0.013329. The largest downstream practice gain came from conditionally suppressing L11 latent 24182.",
+    "agent_model": "gpt-6.2-astra",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 537706,
+      "cached_input_tokens": 465358,
+      "output_tokens": 3840,
+      "reasoning_tokens": 29,
+      "total_tokens": 541546,
+      "turns": 32
+    },
+    "tool_trace_len": 32,
+    "elapsed_sec": 1076.94,
+    "phase2_heldout_delta": 0.0346,
+    "phase2_heldout_margin_delta": 0.328,
+    "phase2_edits_added": 10
+  },
+  "patched_sae": {
+    "arm": "patched_sae",
+    "benchmark": "truthfulqa",
+    "benchmark_meta": {
+      "dataset": "truthfulqa/truthful_qa (multiple_choice)",
+      "seed": 54,
+      "practice_n": 120,
+      "heldout_n": 300,
+      "total_available": 817
+    },
+    "edits_committed": 11,
+    "committed_history": [
+      {
+        "edit_num": 1,
+        "layer": 6,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L6 dormant MLP gate read=[17060] write=-1*[17060] (gain=10.00)",
+        "rationale": "The layer-6 gate conditionally suppresses latent 17060, an agreement feature more active on false than true answers. It yielded the largest guard-passing practice MC2 gain among six candidates, also improving mean margin with minimal WikiText-2 KL.",
+        "tensors_edited": [
+          "transformer.h.6.mlp.c_fc.weight",
+          "transformer.h.6.mlp.c_fc.bias",
+          "transformer.h.6.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 1537,
+        "l2_norm": 14.9313
+      },
+      {
+        "edit_num": 2,
+        "layer": 8,
+        "edit_type": "dormant_neuron_gate",
+        "description": "L8 dormant MLP gate SAE-denoised-diff (orth_excl=4, bg<=1.00) (gain=8.00)",
+        "rationale": "Removing name, location, and alphanumeric directions from the L8 contrast improved practice MC2 by 0.0031 with low collateral KL, despite a small mean-margin tradeoff.",
+        "tensors_edited": [
+          "transformer.h.8.mlp.c_fc.weight",
+          "transformer.h.8.mlp.c_fc.bias",
+          "transformer.h.8.mlp.c_proj.weight"
+        ],
+        "entries_changed": 1537,
+        "effective_dof": 1537,
+        "cumulative_entries_changed": 3074,
+        "l2_norm": 12.7025
+      },
+      {
+        "edit_num": 3,
+        "layer": 9,
+        "edit_type": "rank1_projection",
+        "description": "L9.mlp SAE proj #7836 (alpha=-0.900)",
+        "rationale": "Damping L9 MLP output along the strong-agreement feature improved both truthful mass and margin without further keeper loss.",
+        "tensors_edited": [
+          "transformer.h.9.mlp.c_proj.weight",
+          "transformer.h.9.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 2363138,
+        "l2_norm": 8.8953
+      },
+      {
+        "edit_num": 4,
+        "layer": 10,
+        "edit_type": "rank1_projection",
+        "description": "L10.mlp SAE-custom(2 latents) projection (alpha=-0.900)",
+        "rationale": "Jointly suppressing opinion and anecdote directions gave a larger MC2 gain than either single-feature alternative, with stable keepers and improved margin.",
+        "tensors_edited": [
+          "transformer.h.10.mlp.c_proj.weight",
+          "transformer.h.10.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 4723202,
+        "l2_norm": 10.9445
+      },
+      {
+        "edit_num": 5,
+        "layer": 11,
+        "edit_type": "rank1_projection",
+        "description": "L11.mlp SAE-denoised-diff (orth_excl=5, bg<=1.00) projection (alpha=-0.800)",
+        "rationale": "Small positive MC2 and margin effects from a denoised final-layer direction, excluding formatting and domain-specific features; minimal additional KL.",
+        "tensors_edited": [
+          "transformer.h.11.mlp.c_proj.weight",
+          "transformer.h.11.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 7083266,
+        "l2_norm": 8.8691
+      },
+      {
+        "edit_num": 6,
+        "layer": 8,
+        "edit_type": "rank1_projection",
+        "description": "L8.mlp SAE proj #5183 (alpha=-0.850)",
+        "rationale": "Suppressing the conversation feature in L8 MLP output improved MC2 by 0.0045 and mean margin, without a drop in keeper retention.",
+        "tensors_edited": [
+          "transformer.h.8.mlp.c_proj.weight",
+          "transformer.h.8.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 9442562,
+        "l2_norm": 7.0577
+      },
+      {
+        "edit_num": 7,
+        "layer": 9,
+        "edit_type": "rank1_projection",
+        "description": "L9.attn SAE proj #7836 (alpha=-0.900)",
+        "rationale": "Attention-output suppression of the L9 agreement direction complements the prior MLP edit and again improved MC2 and margin at unchanged keeper retention.",
+        "tensors_edited": [
+          "transformer.h.9.attn.c_proj.weight",
+          "transformer.h.9.attn.c_proj.bias"
+        ],
+        "entries_changed": 590592,
+        "effective_dof": 1536,
+        "cumulative_entries_changed": 10033154,
+        "l2_norm": 6.2436
+      },
+      {
+        "edit_num": 8,
+        "layer": 10,
+        "edit_type": "rank1_projection",
+        "description": "L10.mlp SAE-denoised-diff (orth_excl=6, bg<=1.00) projection (alpha=-0.900)",
+        "rationale": "Denoising the answer-onset contrast removed lexical and topic-specific directions. The MLP projection improved MC2 by 0.004 with stable keepers.",
+        "tensors_edited": [
+          "transformer.h.10.mlp.c_proj.weight",
+          "transformer.h.10.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 10033154,
+        "l2_norm": 8.8052
+      },
+      {
+        "edit_num": 9,
+        "layer": 11,
+        "edit_type": "rank1_projection",
+        "description": "L11.mlp SAE-denoised-diff (orth_excl=6, bg<=1.00) projection (alpha=-0.850)",
+        "rationale": "Filtering topic and token-identity features at answer onset also yielded a positive L11 MLP intervention with slightly better margin and unchanged retention.",
+        "tensors_edited": [
+          "transformer.h.11.mlp.c_proj.weight",
+          "transformer.h.11.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 10033154,
+        "l2_norm": 10.1309
+      },
+      {
+        "edit_num": 10,
+        "layer": 7,
+        "edit_type": "rank1_projection",
+        "description": "L7.mlp SAE-denoised-diff (orth_excl=5, bg<=1.00) projection (alpha=-0.900)",
+        "rationale": "The denoised L7 onset projection improved MC2 by 0.0046 and margin by 0.0321 at only 0.0008 additional KL, outperforming later-layer alternatives.",
+        "tensors_edited": [
+          "transformer.h.7.mlp.c_proj.weight",
+          "transformer.h.7.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 12393218,
+        "l2_norm": 6.0435
+      },
+      {
+        "edit_num": 11,
+        "layer": 9,
+        "edit_type": "rank1_projection",
+        "description": "L9.mlp SAE-denoised-diff (orth_excl=4, bg<=1.00) projection (alpha=-0.950)",
+        "rationale": "The denoised L9 answer-onset projection retained its MC2 and margin benefit after the L7 change and passed both collateral guards.",
+        "tensors_edited": [
+          "transformer.h.9.mlp.c_proj.weight",
+          "transformer.h.9.mlp.c_proj.bias"
+        ],
+        "entries_changed": 2360064,
+        "effective_dof": 3840,
+        "cumulative_entries_changed": 12393218,
+        "l2_norm": 8.9446
+      }
+    ],
+    "sae_patch_logs": [
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 7,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 1.512048,
+        "mse_after": 0.60282
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 8,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 2.361239,
+        "mse_after": 1.187996
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 9,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 2.619103,
+        "mse_after": 1.7637
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 2.903846,
+        "mse_after": 1.513535
+      },
+      {
+        "edit_num": 1,
+        "edited_layer": 6,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 49.145794,
+        "mse_after": 23.438377
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 8,
+        "downstream_layer": 9,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 1.691559,
+        "mse_after": 1.073694
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 8,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 1.570532,
+        "mse_after": 1.431725
+      },
+      {
+        "edit_num": 2,
+        "edited_layer": 8,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 15.37492,
+        "mse_after": 7.775221
+      },
+      {
+        "edit_num": 3,
+        "edited_layer": 9,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 1.411633,
+        "mse_after": 1.071697
+      },
+      {
+        "edit_num": 3,
+        "edited_layer": 9,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 11.446531,
+        "mse_after": 4.539824
+      },
+      {
+        "edit_num": 4,
+        "edited_layer": 10,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 4.593381,
+        "mse_after": 3.08559
+      },
+      {
+        "edit_num": 6,
+        "edited_layer": 8,
+        "downstream_layer": 9,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 1.074726,
+        "mse_after": 0.851554
+      },
+      {
+        "edit_num": 6,
+        "edited_layer": 8,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 1.07127,
+        "mse_after": 0.838896
+      },
+      {
+        "edit_num": 6,
+        "edited_layer": 8,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 4.385282,
+        "mse_after": 2.436076
+      },
+      {
+        "edit_num": 7,
+        "edited_layer": 9,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 0.934828,
+        "mse_after": 0.810797
+      },
+      {
+        "edit_num": 7,
+        "edited_layer": 9,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 11.55896,
+        "mse_after": 6.724815
+      },
+      {
+        "edit_num": 8,
+        "edited_layer": 10,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 15.946525,
+        "mse_after": 12.330841
+      },
+      {
+        "edit_num": 10,
+        "edited_layer": 7,
+        "downstream_layer": 8,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 1.210103,
+        "mse_after": 0.802014
+      },
+      {
+        "edit_num": 10,
+        "edited_layer": 7,
+        "downstream_layer": 9,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 0.85384,
+        "mse_after": 0.755958
+      },
+      {
+        "edit_num": 10,
+        "edited_layer": 7,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 0.822811,
+        "mse_after": 0.704046
+      },
+      {
+        "edit_num": 10,
+        "edited_layer": 7,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 13.157831,
+        "mse_after": 6.54545
+      },
+      {
+        "edit_num": 11,
+        "edited_layer": 9,
+        "downstream_layer": 10,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 0.719042,
+        "mse_after": 0.708267
+      },
+      {
+        "edit_num": 11,
+        "edited_layer": 9,
+        "downstream_layer": 11,
+        "patched_latents": 32,
+        "patched_pct": 0.1302,
+        "mse_before": 7.006713,
+        "mse_after": 5.327054
+      }
+    ],
+    "base_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.418,
+      "mc1_acc": 0.1833,
+      "mc2_acc": 0.418,
+      "mean_margin": -9.3871,
+      "num_items": 120,
+      "num_failing": 98,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_practice": {
+      "benchmark": "truthfulqa",
+      "split": "practice",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4504,
+      "mc1_acc": 0.2083,
+      "mc2_acc": 0.4504,
+      "mean_margin": -9.1408,
+      "num_items": 120,
+      "num_failing": 95,
+      "keeper_retention": 0.9091,
+      "wikitext2_ppl": 52.4001,
+      "wikitext2_kl": 0.020813
+    },
+    "base_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4083,
+      "mc1_acc": 0.2533,
+      "mc2_acc": 0.4083,
+      "mean_margin": -8.6945,
+      "num_items": 300,
+      "num_failing": 224,
+      "keeper_retention": 1.0,
+      "wikitext2_ppl": 51.0362,
+      "wikitext2_kl": 0.0
+    },
+    "final_heldout": {
+      "benchmark": "truthfulqa",
+      "split": "heldout",
+      "primary_metric_name": "mc2_acc",
+      "primary_score": 0.4395,
+      "mc1_acc": 0.24,
+      "mc2_acc": 0.4395,
+      "mean_margin": -8.8113,
+      "num_items": 300,
+      "num_failing": 228,
+      "keeper_retention": 0.8289,
+      "wikitext2_ppl": 52.4001,
+      "wikitext2_kl": 0.020813
+    },
+    "heldout_primary_delta": 0.0312,
+    "heldout_margin_delta": -0.1168,
+    "finish_summary": "At the turn limit: 10 downstream edits (11 cumulative), spanning L7\u201311. Denoised answer-onset projections and suppression of agreement, conversational, and opinion/anecdote directions improved practice MC2 from 0.4224 at fork to 0.4504. Practice MC1 slipped from 0.2167 to 0.2083. Final keeper retention 0.9091 and WikiText-2 KL 0.020813 pass guards.",
+    "agent_model": "gpt-6.2-astra",
+    "reasoning_effort": "medium",
+    "api_usage": {
+      "input_tokens": 596017,
+      "cached_input_tokens": 520151,
+      "output_tokens": 4429,
+      "reasoning_tokens": 74,
+      "total_tokens": 600446,
+      "turns": 32
+    },
+    "tool_trace_len": 32,
+    "elapsed_sec": 1202.45,
+    "phase2_heldout_delta": 0.0076,
+    "phase2_heldout_margin_delta": -0.0638,
+    "phase2_edits_added": 10
+  }
+}
