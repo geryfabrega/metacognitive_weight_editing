@@ -8,12 +8,12 @@ Closed-loop **Outside-Agent Weight-Space Programming** guided by **Multi-Feature
 
 ```mermaid
 flowchart LR
-    Agent["Outside Reasoning Agent (OpenAI Responses API: gpt-6.2-astra)"] -->|1. Inspect failures & localize BOS-aligned SAE latents + Neuronpedia labels + WikiText-2 fire rates| SAE["Co-Evolving Pretrained SAEs (L6..L11)"]
-    SAE -->|2. Stage Multi-Feature SAE Subspace / QR-Denoised Edit into 1-Neuron Dormant MLP Gate or Rank-1 Projection| SB["Reversible Forward-Pass Sandbox"]
-    SB -->|Practice + Strict Per-Subset Adversarial Keeper + WikiText-2 KL Guard Failed| Agent
-    SB -->|Guards Passed: Commit ΔW| Model["Edited GPT-2 Small (124M)"]
-    Model -->|3. Local Subspace SAE Patch (32/24,576 = 0.13% latents, monotonic MSE guard)| SAE
-    Model -->|Strictly Unseen Held-Out Split & Official 13-Task EleutherAI lm-eval| Eval["BLiMP-Hard + Adversarial Wh + LAMBADA + HellaSwag"]
+    Agent["Outside Agent (gpt-6.2-astra)"] -->|"1. Localize SAE latents"| SAE["Pretrained SAEs (L6-L11)"]
+    SAE -->|"2. Stage SAE Subspace / Dormant Gate"| SB["Reversible Sandbox"]
+    SB -->|"Guard failed"| Agent
+    SB -->|"Guards passed: commit dW"| Model["Edited GPT-2 Small (124M)"]
+    Model -->|"3. Patch 0.13 pct downstream SAE latents"| SAE
+    Model -->|"Official 13-task lm-eval"| Eval["BLiMP-Hard + Adv Wh + LAMBADA + HellaSwag"]
 ```
 
 ---
