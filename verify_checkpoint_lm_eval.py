@@ -52,7 +52,7 @@ import mwe  # noqa: F401
 from mwe.benchmarks import run_official_lm_eval
 
 CACHE_DIR = Path("/tmp/mwe_cache")
-DEFAULT_DELTA = Path("checkpoints/seed44_paired_patched_sae.safetensors")
+DEFAULT_DELTA = Path("checkpoints/seed53_paired_patched_sae.safetensors")
 
 TARGET_TASKS = [
     "blimp_left_branch_island_echo_question",

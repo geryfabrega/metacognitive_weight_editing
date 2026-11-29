@@ -626,12 +626,19 @@ class WeightEditingAgentSession:
                     for j in top_active.tolist():
                         if float(bg_fr[j].item()) > max_bg:
                             excl_set.add(int(j))
+                if not excl_set:
+                    return {
+                        "error": (
+                            "Strict SAE purity guard: `sae_denoised_diff` requires excluding >= 1 spurious/collateral SAE latent "
+                            "via `exclude_latent_indices` or `max_bg_fire_rate < 1.0` (no raw diff_dir fallback). "
+                            "Otherwise use `subspace_mode='sae_sparse_top_k'` for 100% pure multi-feature SAE reconstruction!"
+                        )
+                    }
                 d_vec = raw_diff.clone()
-                if excl_set:
-                    excl_list = sorted(excl_set)[:64]
-                    B = sae.W_dec[excl_list].detach().float().cpu().T  # [d_model, m]
-                    Q, _ = torch.linalg.qr(B, mode="reduced")
-                    d_vec = d_vec - Q @ (Q.T @ d_vec)
+                excl_list = sorted(excl_set)[:64]
+                B = sae.W_dec[excl_list].detach().float().cpu().T  # [d_model, m]
+                Q, _ = torch.linalg.qr(B, mode="reduced")
+                d_vec = d_vec - Q @ (Q.T @ d_vec)
                 sub_desc = f"SAE-denoised-diff (orth_excl={len(excl_set)}, bg<={max_bg:.2f})"
             else:
                 return {

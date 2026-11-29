@@ -1,0 +1,5258 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an expert mechanistic interpretability and Weight-Space Programming researcher. Your mission is to directly edit the weights of a frozen GPT-2 Small (124M) model \u2014 WITHOUT gradient descent or fine-tuning \u2014 to improve its held-out generalization on a standardized NLP benchmark while strictly preserving general language fluency (WikiText-2 KL <= 0.05) and keeper retention (>= 0.9).\n\nActive experimental arm: `no_sae`. Available layers: [6, 7, 8, 9, 10, 11]. Max committed edits: 15. Max turns: 32.\n\nBenchmark scoring (`blimp`):\n- Each item is a grammatical minimal pair (`sentence_good` vs. `sentence_bad`).\n- Scored via teacher-forced log-likelihood: `margin = log P(sentence_good) - log P(sentence_bad)`. Pass iff `margin > 0`.\n- `per_subset_acc` breaks down accuracy across 4 distinct grammar subsets. Attack ONE weak subset at a time using `subset=<name>` in `inspect_benchmark_status` / `localize_*` / `stage_and_test_neuron_gate_edit` so you don't average unrelated grammatical phenomena into a noisy direction.\n- IMPORTANT ANTI-SHORTCUT GUARD: `keeper_retention` strictly enforces >= 90% retention on EVERY individual keeper subset (including grammatical fronted-question siblings `left_branch_island_simple_question` and `matrix_question_npi_licensor_present`!). Blanket suppression of generic question-opening features will break those keepers and be REJECTED \u2014 look for finer-grained syntactic features!\n\nBaseline arm (`no_sae` \u2014 no SAEs available):\n- `localize_raw_contrastive_direction(layer, subset=...)` computes `d_raw = normalize(mean(bad_acts) - mean(good_acts))`.\n- Use `batch_test_edits` with `op='raw_direction'` (trying both `mode='projection'` with small/medium `alpha` in `[-0.8..+0.8]` on `mlp`/`attn`, and `mode='neuron_gate'`) to rapidly find guard-passing edits!\n\nExecution Protocol (Multi-Edit Sequential Stacking):\n1. First call `inspect_benchmark_status` to check baseline scores and worst failing cases.\n2. Sweep sequentially from earlier to later layers (and loop back across layers if multiple distinct failure modes remain!).\n3. USE `batch_test_edits` to test 4\u20136 diverse candidates per turn (varying latent, component `mlp`/`attn`, operator `projection`/`neuron_gate`, and scale `alpha`/`gain`).\n4. Commit clean, guard-passing edits briskly via `commit_staged_edit` and KEEP STACKING complementary edits! Aim to commit ~11\u201315 cumulative low-KL edits across layers and subsets. Pace your KL budget carefully (~0.002\u20130.005 KL per edit via surgical small-gain/small-alpha updates) so you don't hit the 0.05 KL ceiling after only 4 edits! Do NOT quit early while failing subsets remain and KL/keeper headroom is open.\n5. After every 1\u20132 commits at layer L, re-localize on downstream layers (L_next > L) on the remaining failing cases so each new edit targets residual errors rather than repeating an already-fixed direction.\n6. Only call `finish_session` once you approach `max_edits`, hit the turn limit, or exhaust all layers without finding any more guard-passing improvements."
+    },
+    {
+      "role": "user",
+      "content": "Begin optimizing GPT-2 Small (124M) on the `blimp` benchmark (arm=`no_sae`, max_edits=15, max_turns=32)."
+    },
+    {
+      "turn": 1,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37614a1887d1a77891e2dde4d585",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_52c549b7855c4840844314b3349e739b",
+          "name": "inspect_benchmark_status",
+          "arguments": "{}"
+        }
+      ]
+    },
+    {
+      "turn": 1,
+      "role": "tool",
+      "call_id": "call_52c549b7855c4840844314b3349e739b",
+      "name": "inspect_benchmark_status",
+      "result": {
+        "arm": "no_sae",
+        "available_layers": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "edits_committed": 0,
+        "edits_remaining": 15,
+        "guards": {
+          "max_wikitext2_kl": 0.05,
+          "min_keeper_retention": 0.9
+        },
+        "base_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.525,
+          "blimp_acc": 0.525,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.35,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.8,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.2593,
+          "num_items": 160,
+          "num_failing": 76,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7875,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.525,
+          "blimp_acc": 0.525,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.35,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.8,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.2593,
+          "num_items": 160,
+          "num_failing": 76,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7875,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "committed_history": [],
+        "worst_failing_samples": [
+          {
+            "item_id": "left_branch_island_echo_question_644",
+            "category": "left_branch_island_echo_question",
+            "margin": -14.2511,
+            "bad_text": "What does an actress boast about waiters?",
+            "good_text": "An actress does boast about what waiters?"
+          },
+          {
+            "item_id": "tough_vs_raising_1_177",
+            "category": "tough_vs_raising_1",
+            "margin": -11.0684,
+            "bad_text": "Many glaciers were about to drop by.",
+            "good_text": "Many glaciers were enjoyable to drop by."
+          },
+          {
+            "item_id": "tough_vs_raising_1_327",
+            "category": "tough_vs_raising_1",
+            "margin": -8.6067,
+            "bad_text": "A lot of public parks weren't likely to drop by.",
+            "good_text": "A lot of public parks weren't hard work to drop by."
+          },
+          {
+            "item_id": "left_branch_island_echo_question_115",
+            "category": "left_branch_island_echo_question",
+            "margin": -8.1921,
+            "bad_text": "What did skateboards upset organization?",
+            "good_text": "Skateboards did upset what organization?"
+          },
+          {
+            "item_id": "tough_vs_raising_1_278",
+            "category": "tough_vs_raising_1",
+            "margin": -7.8524,
+            "bad_text": "Daniel's grandmother is unlikely to cure.",
+            "good_text": "Daniel's grandmother is irritating to cure."
+          }
+        ]
+      }
+    },
+    {
+      "turn": 2,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b3763946887d195ac071bf8d93acc",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_3df677cac7634fbe88645e6950f1a817",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.25},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.4},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.35},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":2},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":4}]}"
+        }
+      ]
+    },
+    {
+      "turn": 2,
+      "role": "tool",
+      "call_id": "call_3df677cac7634fbe88645e6950f1a817",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.25
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0003,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 1.6e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0105,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 1e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.35
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0006,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 2.8e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 2
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0037,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 1.6e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0068,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 2e-05,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "turn": 3,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b377b816487d1b91bf58292b3570c",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_1fad85a549aa4616bc47586837aa75f7",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":16},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":12},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8}]}"
+        }
+      ]
+    },
+    {
+      "turn": 3,
+      "role": "tool",
+      "call_id": "call_1fad85a549aa4616bc47586837aa75f7",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 6,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 16
+          },
+          "primary_score_delta": 0.0062,
+          "mean_margin_delta": 0.059,
+          "keeper_retention": 0.9688,
+          "wikitext2_kl": 0.000153,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0298,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000149,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0743,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.0002,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 16
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": 0.059,
+            "keeper_retention": 0.9688,
+            "wikitext2_kl": 0.000153,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0605,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000112,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 12
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0427,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.00011,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 5,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0552,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000315,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 4,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b379d48a087d1ba4882d847396fd0",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_98813fb38a2441e490ff06764e3b99fd",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"The layer-7 reconstruction gate improves accuracy and mean margin at low KL while retaining the keeper subsets.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 4,
+      "role": "tool",
+      "call_id": "call_98813fb38a2441e490ff06764e3b99fd",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 1,
+          "layer": 7,
+          "edit_type": "dormant_neuron_gate",
+          "description": "L7 dormant MLP gate raw diff_dir (gain=16.00)",
+          "rationale": "The layer-7 reconstruction gate improves accuracy and mean margin at low KL while retaining the keeper subsets.",
+          "tensors_edited": [
+            "transformer.h.7.mlp.c_fc.weight",
+            "transformer.h.7.mlp.c_fc.bias",
+            "transformer.h.7.mlp.c_proj.weight"
+          ],
+          "entries_changed": 1537,
+          "effective_dof": 1537,
+          "cumulative_entries_changed": 1537,
+          "l2_norm": 19.0894
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5312,
+          "blimp_acc": 0.5312,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.8,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.3183,
+          "num_items": 160,
+          "num_failing": 75,
+          "keeper_retention": 0.9688,
+          "ood_keeper_blimp_acc": 0.7875,
+          "wikitext2_ppl": 51.1442,
+          "wikitext2_kl": 0.000153
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 14
+      }
+    },
+    {
+      "turn": 5,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37a0949087d1855e400c6433174c",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_b5bbc6705b3c48cfb4f9ba8cd7ac4de2",
+          "name": "localize_raw_contrastive_direction",
+          "arguments": "{\"layer\":8,\"subset\":\"left_branch_island_echo_question\"}"
+        }
+      ]
+    },
+    {
+      "turn": 5,
+      "role": "tool",
+      "call_id": "call_b5bbc6705b3c48cfb4f9ba8cd7ac4de2",
+      "name": "localize_raw_contrastive_direction",
+      "result": {
+        "layer": 8,
+        "num_pairs_analyzed": 22,
+        "raw_diff_norm": 19.6538,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 20.9091,
+        "neg_proj_mean": 1.2553,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "turn": 6,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37a32efc87d1822c4c020e1bda03",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_21553f15b0494f209dd2d8f37044890c",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":14}]}"
+        }
+      ]
+    },
+    {
+      "turn": 6,
+      "role": "tool",
+      "call_id": "call_21553f15b0494f209dd2d8f37044890c",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0063,
+          "mean_margin_delta": 0.0301,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.000193,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0298,
+            "keeper_retention": 0.9688,
+            "wikitext2_kl": 0.0002,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0076,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.000168,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0301,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000193,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.011,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000175,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 14
+            },
+            "primary_score_delta": 0.125,
+            "mean_margin_delta": 2.4412,
+            "keeper_retention": 0.1739,
+            "wikitext2_kl": 0.000893,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 7,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37bd64ac87d198dd51bbe2b64066",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_3aba823be87b4d4e8fac829ef6bbb0c1",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"The positive echo-question MLP projection increases accuracy and restores full practice keeper retention.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 7,
+      "role": "tool",
+      "call_id": "call_3aba823be87b4d4e8fac829ef6bbb0c1",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 2,
+          "layer": 8,
+          "edit_type": "rank1_projection",
+          "description": "L8.mlp raw diff_dir projection (alpha=+0.800)",
+          "rationale": "The positive echo-question MLP projection increases accuracy and restores full practice keeper retention.",
+          "tensors_edited": [
+            "transformer.h.8.mlp.c_proj.weight",
+            "transformer.h.8.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 2361601,
+          "l2_norm": 6.2347
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.825,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.3484,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7937,
+          "wikitext2_ppl": 51.1409,
+          "wikitext2_kl": 0.000193
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 13
+      }
+    },
+    {
+      "turn": 8,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37bfe32c87d19594f64cf39e65c2",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_228153479f664f1e858c0ed97362fac9",
+          "name": "localize_raw_contrastive_direction",
+          "arguments": "{\"layer\":9,\"subset\":\"principle_A_reconstruction\"}"
+        }
+      ]
+    },
+    {
+      "turn": 8,
+      "role": "tool",
+      "call_id": "call_228153479f664f1e858c0ed97362fac9",
+      "name": "localize_raw_contrastive_direction",
+      "result": {
+        "layer": 9,
+        "num_pairs_analyzed": 24,
+        "raw_diff_norm": 11.0984,
+        "separation_auc": 0.9931,
+        "pos_proj_mean": 9.4887,
+        "neg_proj_mean": -1.6096,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "turn": 9,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37c2bb4c87d1b05e38371879c521",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_ce7f35dadeba4ea3b724266074d4214d",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":18}]}"
+        }
+      ]
+    },
+    {
+      "turn": 9,
+      "role": "tool",
+      "call_id": "call_ce7f35dadeba4ea3b724266074d4214d",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 1,
+        "staged_winner": {
+          "candidate_idx": 1,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 9,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0264,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.000347,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": 0.0209,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000611,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0264,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000347,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0228,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000431,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.0261,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.000224,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 18
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.1209,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000764,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #1 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 10,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37dd035c87d1bd124f84d285d42a",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_e119edf9b6c74b67a0bf0461444ba6b4",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"Increases the grammatical margin without losing accuracy or keeper retention.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 10,
+      "role": "tool",
+      "call_id": "call_e119edf9b6c74b67a0bf0461444ba6b4",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 3,
+          "layer": 9,
+          "edit_type": "rank1_projection",
+          "description": "L9.attn raw diff_dir projection (alpha=+0.800)",
+          "rationale": "Increases the grammatical margin without losing accuracy or keeper retention.",
+          "tensors_edited": [
+            "transformer.h.9.attn.c_proj.weight",
+            "transformer.h.9.attn.c_proj.bias"
+          ],
+          "entries_changed": 590592,
+          "effective_dof": 1536,
+          "cumulative_entries_changed": 2952193,
+          "l2_norm": 3.4907
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.825,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.3748,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7937,
+          "wikitext2_ppl": 51.2018,
+          "wikitext2_kl": 0.000347
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 12
+      }
+    },
+    {
+      "turn": 11,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37dfa6fc87d181758a275b4c3c64",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_d42584aff0a14969bf3e147e3d4f69dd",
+          "name": "localize_raw_contrastive_direction",
+          "arguments": "{\"layer\":10,\"subset\":\"tough_vs_raising_1\"}"
+        }
+      ]
+    },
+    {
+      "turn": 11,
+      "role": "tool",
+      "call_id": "call_d42584aff0a14969bf3e147e3d4f69dd",
+      "name": "localize_raw_contrastive_direction",
+      "result": {
+        "layer": 10,
+        "num_pairs_analyzed": 13,
+        "raw_diff_norm": 31.5665,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 34.6292,
+        "neg_proj_mean": 3.0627,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "turn": 12,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37e27a7087d1a9df1ef1876a4a63",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_d58aa557852c41c88a059cd0131eb77a",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"tough_vs_raising_1\",\"mode\":\"neuron_gate\",\"gain\":15}]}"
+        }
+      ]
+    },
+    {
+      "turn": 12,
+      "role": "tool",
+      "call_id": "call_d58aa557852c41c88a059cd0131eb77a",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0061,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001008,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.025,
+            "mean_margin_delta": -0.0488,
+            "keeper_retention": 0.913,
+            "wikitext2_kl": 0.003407,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0068,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000865,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": 0.0517,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.003181,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "neuron_gate",
+              "gain": 15
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": 0.1013,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.000937,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "turn": 13,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b37f8a78487d1a9ea921d5ac39835",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_1791e6ad87194100b753b9796ca0fcfb",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.4},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"tough_vs_raising_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.4},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"tough_vs_raising_1\",\"mode\":\"neuron_gate\",\"gain\":10}]}"
+        }
+      ]
+    },
+    {
+      "turn": 13,
+      "role": "tool",
+      "call_id": "call_1791e6ad87194100b753b9796ca0fcfb",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 11,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.4
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0176,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.001694,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0176,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001694,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.3013,
+            "keeper_retention": 0.6522,
+            "wikitext2_kl": 0.077449,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.2752,
+            "keeper_retention": 0.6522,
+            "wikitext2_kl": 0.081413,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.4
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": -0.0187,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.00177,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "neuron_gate",
+              "gain": 10
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0227,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000441,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 14,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38136d1087d18b476f23e0375cb3",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_ea58e991c1a24afe957d959a302dd852",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"Tough-versus-raising projection improves margin while preserving all keeper retention.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 14,
+      "role": "tool",
+      "call_id": "call_ea58e991c1a24afe957d959a302dd852",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 4,
+          "layer": 11,
+          "edit_type": "rank1_projection",
+          "description": "L11.mlp raw diff_dir projection (alpha=-0.400)",
+          "rationale": "Tough-versus-raising projection improves margin while preserving all keeper retention.",
+          "tensors_edited": [
+            "transformer.h.11.mlp.c_proj.weight",
+            "transformer.h.11.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 5312257,
+          "l2_norm": 7.6498
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.825,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.3924,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8063,
+          "wikitext2_ppl": 51.4371,
+          "wikitext2_kl": 0.001694
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 11
+      }
+    },
+    {
+      "turn": 15,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b3816268087d18f7a72d4c150f495",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_bbea379c317e4bf39648aa6bc52e57c8",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"npi_present_1\",\"mode\":\"neuron_gate\",\"gain\":18},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"npi_present_1\",\"mode\":\"neuron_gate\",\"gain\":15},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.8}]}"
+        }
+      ]
+    },
+    {
+      "turn": 15,
+      "role": "tool",
+      "call_id": "call_bbea379c317e4bf39648aa6bc52e57c8",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "neuron_gate",
+              "gain": 18
+            },
+            "primary_score_delta": -0.0187,
+            "mean_margin_delta": -0.1636,
+            "keeper_retention": 0.9688,
+            "wikitext2_kl": 0.004201,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "neuron_gate",
+              "gain": 15
+            },
+            "primary_score_delta": -0.025,
+            "mean_margin_delta": -0.0825,
+            "keeper_retention": 0.7826,
+            "wikitext2_kl": 0.006274,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0023,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001727,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": 0.1067,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.002533,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0159,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001603,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "turn": 16,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b382fccdc87d187e3404aa911aa41",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_180aeffd02574bd29a352c2a5a59d0ec",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.4},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8}]}"
+        }
+      ]
+    },
+    {
+      "turn": 16,
+      "role": "tool",
+      "call_id": "call_180aeffd02574bd29a352c2a5a59d0ec",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 1,
+        "staged_winner": {
+          "candidate_idx": 1,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.4
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0561,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.002013,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.121,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.001647,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0561,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002013,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0241,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002335,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0065,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001868,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0356,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001862,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #1 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 17,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b384ab17887d1a7d0437167b851a6",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_a2a7bbe75547458eae208bde9933a7f4",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"Moderate NPI projection improves margins without the practice accuracy loss seen at double the scale.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 17,
+      "role": "tool",
+      "call_id": "call_a2a7bbe75547458eae208bde9933a7f4",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 5,
+          "layer": 7,
+          "edit_type": "rank1_projection",
+          "description": "L7.mlp raw diff_dir projection (alpha=+0.400)",
+          "rationale": "Moderate NPI projection improves margins without the practice accuracy loss seen at double the scale.",
+          "tensors_edited": [
+            "transformer.h.7.mlp.c_proj.weight",
+            "transformer.h.7.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 7671553,
+          "l2_norm": 7.5086
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.4485,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.5489,
+          "wikitext2_kl": 0.002013
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 10
+      }
+    },
+    {
+      "turn": 18,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b384d9c2487d1b0f33ac70f511ad2",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_f68b22a5026a419894cd219b0725726e",
+          "name": "localize_raw_contrastive_direction",
+          "arguments": "{\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"pool\":\"last\"}"
+        }
+      ]
+    },
+    {
+      "turn": 18,
+      "role": "tool",
+      "call_id": "call_f68b22a5026a419894cd219b0725726e",
+      "name": "localize_raw_contrastive_direction",
+      "result": {
+        "layer": 8,
+        "num_pairs_analyzed": 22,
+        "raw_diff_norm": 31.6998,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 23.1899,
+        "neg_proj_mean": -8.5099,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "turn": 19,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38506a7487d19df7c4ac42b7ff3e",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_25eb7d876c014593b4534b85cdba4791",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":1},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":2},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":4},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":6,\"margin\":2},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8}]}"
+        }
+      ]
+    },
+    {
+      "turn": 19,
+      "role": "tool",
+      "call_id": "call_25eb7d876c014593b4534b85cdba4791",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 1
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0007,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002036,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 2
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0007,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002035,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0008,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002034,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 6,
+              "margin": 2
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0007,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002039,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0036,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002106,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "turn": 20,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b3869b21487d19676d3f6ecd86096",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_4123fbb1ceff485fbf2c47bbd172dfe1",
+          "name": "localize_raw_contrastive_direction",
+          "arguments": "{\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"pool\":\"mean\"}"
+        }
+      ]
+    },
+    {
+      "turn": 20,
+      "role": "tool",
+      "call_id": "call_4123fbb1ceff485fbf2c47bbd172dfe1",
+      "name": "localize_raw_contrastive_direction",
+      "result": {
+        "layer": 8,
+        "num_pairs_analyzed": 22,
+        "raw_diff_norm": 19.803,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 20.7428,
+        "neg_proj_mean": 0.9398,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "turn": 21,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b386ce13087d1a3387a6e630c321e",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_6e6caeabbbb34eefbe1ffee55dfcf5a7",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":0.5},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":1},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":2},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":3},{\"op\":\"raw_direction\",\"layer\":8,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":5}]}"
+        }
+      ]
+    },
+    {
+      "turn": 21,
+      "role": "tool",
+      "call_id": "call_6e6caeabbbb34eefbe1ffee55dfcf5a7",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 0.5
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0346,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.002035,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 1
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0628,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.002038,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 2
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": -0.0867,
+            "keeper_retention": 0.875,
+            "wikitext2_kl": 0.002045,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 3
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": -0.0158,
+            "keeper_retention": 0.8438,
+            "wikitext2_kl": 0.002056,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 5
+            },
+            "primary_score_delta": 0.05,
+            "mean_margin_delta": 0.3951,
+            "keeper_retention": 0.7812,
+            "wikitext2_kl": 0.002108,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "turn": 22,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b3887108c87d18b35811a38889534",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_c6f0e7324f2b4cc0a9c4d01c22595a24",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":9,\"subset\":\"left_branch_island_echo_question\",\"mode\":\"neuron_gate\",\"gain\":3}]}"
+        }
+      ]
+    },
+    {
+      "turn": 22,
+      "role": "tool",
+      "call_id": "call_c6f0e7324f2b4cc0a9c4d01c22595a24",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 4,
+        "staged_winner": {
+          "candidate_idx": 4,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 9,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 3
+          },
+          "primary_score_delta": 0.0062,
+          "mean_margin_delta": -0.005,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.002065,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0154,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002538,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0173,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002089,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0481,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002832,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": -0.0482,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001815,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 3
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": -0.005,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002065,
+            "all_guards_passed": true
+          }
+        ],
+        "next_action_hint": "Candidate #4 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 23,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38a36c8887d1bf7ffc468387066b",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_14b1a61ac8df41ab9464bde053997195",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"Layer-9 gate gains one practice pair while retaining all keeper performance under the guard.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 23,
+      "role": "tool",
+      "call_id": "call_14b1a61ac8df41ab9464bde053997195",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 6,
+          "layer": 9,
+          "edit_type": "dormant_neuron_gate",
+          "description": "L9 dormant MLP gate raw diff_dir (gain=3.00)",
+          "rationale": "Layer-9 gate gains one practice pair while retaining all keeper performance under the guard.",
+          "tensors_edited": [
+            "transformer.h.9.mlp.c_fc.weight",
+            "transformer.h.9.mlp.c_fc.bias",
+            "transformer.h.9.mlp.c_proj.weight"
+          ],
+          "entries_changed": 1537,
+          "effective_dof": 1537,
+          "cumulative_entries_changed": 7673090,
+          "l2_norm": 10.0053
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5437,
+          "blimp_acc": 0.5437,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.4435,
+          "num_items": 160,
+          "num_failing": 73,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.5328,
+          "wikitext2_kl": 0.002065
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 9
+      }
+    },
+    {
+      "turn": 24,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38a64d8487d195bd74a2b4951b29",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_660a3918947d442b85251f7c9bb1d9fc",
+          "name": "localize_raw_contrastive_direction",
+          "arguments": "{\"layer\":10,\"subset\":\"principle_A_reconstruction\"}"
+        }
+      ]
+    },
+    {
+      "turn": 24,
+      "role": "tool",
+      "call_id": "call_660a3918947d442b85251f7c9bb1d9fc",
+      "name": "localize_raw_contrastive_direction",
+      "result": {
+        "layer": 10,
+        "num_pairs_analyzed": 23,
+        "raw_diff_norm": 12.8581,
+        "separation_auc": 0.9584,
+        "pos_proj_mean": 23.0003,
+        "neg_proj_mean": 10.1422,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "turn": 25,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38a8e7cc87d1aee853c0302f2220",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_3d5597ae893f422ca5e28c5e76b65258",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.8},{\"op\":\"raw_direction\",\"layer\":10,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":10}]}"
+        }
+      ]
+    },
+    {
+      "turn": 25,
+      "role": "tool",
+      "call_id": "call_3d5597ae893f422ca5e28c5e76b65258",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 10,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0592,
+          "keeper_retention": 0.9881,
+          "wikitext2_kl": 0.004466,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0592,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.004466,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.0788,
+            "keeper_retention": 0.8261,
+            "wikitext2_kl": 0.003924,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0306,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002976,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0309,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002279,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 10
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.1186,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002243,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 26,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38c4cbdc87d1b61dce542512d871",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_7afb71624f7342e2a6781ade6785e876",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"The residual reconstruction projection increases practice margin, with retention 0.9881 and KL below 0.005.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 26,
+      "role": "tool",
+      "call_id": "call_7afb71624f7342e2a6781ade6785e876",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 7,
+          "layer": 10,
+          "edit_type": "rank1_projection",
+          "description": "L10.mlp raw diff_dir projection (alpha=+0.800)",
+          "rationale": "The residual reconstruction projection increases practice margin, with retention 0.9881 and KL below 0.005.",
+          "tensors_edited": [
+            "transformer.h.10.mlp.c_proj.weight",
+            "transformer.h.10.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 10033154,
+          "l2_norm": 10.784
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5437,
+          "blimp_acc": 0.5437,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.6,
+            "tough_vs_raising_1": 0.7
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.5027,
+          "num_items": 160,
+          "num_failing": 73,
+          "keeper_retention": 0.9881,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.9994,
+          "wikitext2_kl": 0.004466
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 8
+      }
+    },
+    {
+      "turn": 27,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38c7c40887d1be2d985746af9e9e",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_01f716479e9d4263965001c2cbf5f365",
+          "name": "localize_raw_contrastive_direction",
+          "arguments": "{\"layer\":11,\"subset\":\"npi_present_1\"}"
+        }
+      ]
+    },
+    {
+      "turn": 27,
+      "role": "tool",
+      "call_id": "call_01f716479e9d4263965001c2cbf5f365",
+      "name": "localize_raw_contrastive_direction",
+      "result": {
+        "layer": 11,
+        "num_pairs_analyzed": 16,
+        "raw_diff_norm": 26.689,
+        "separation_auc": 1.0,
+        "pos_proj_mean": -25.8112,
+        "neg_proj_mean": -52.5002,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "turn": 28,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38cb6ddc87d193d24aeb0d24e520",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_c0b885ecbaf949eda77a56f8da2bb822",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":-0.6},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.6},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":-0.2},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"npi_present_1\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.2},{\"op\":\"raw_direction\",\"layer\":11,\"subset\":\"npi_present_1\",\"mode\":\"neuron_gate\",\"gain\":10}]}"
+        }
+      ]
+    },
+    {
+      "turn": 28,
+      "role": "tool",
+      "call_id": "call_c0b885ecbaf949eda77a56f8da2bb822",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 11,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.2
+          },
+          "primary_score_delta": 0.025,
+          "mean_margin_delta": 0.1609,
+          "keeper_retention": 0.9565,
+          "wikitext2_kl": 0.007684,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.6
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0403,
+            "keeper_retention": 0.975,
+            "wikitext2_kl": 0.004968,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.6
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0409,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.005017,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.2
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.1609,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.007684,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.2
+            },
+            "primary_score_delta": -0.0062,
+            "mean_margin_delta": -0.0593,
+            "keeper_retention": 0.913,
+            "wikitext2_kl": 0.007245,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "neuron_gate",
+              "gain": 10
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.0276,
+            "keeper_retention": 0.9643,
+            "wikitext2_kl": 0.004778,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 29,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38e680bc87d186eb6e949382ea8b",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_15f4fdf93c8747ecb5e5479848c515d5",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"Suppressing the late NPI contrast in attention gains four correct practice pairs with KL 0.007684 and retention above 95%.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 29,
+      "role": "tool",
+      "call_id": "call_15f4fdf93c8747ecb5e5479848c515d5",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 8,
+          "layer": 11,
+          "edit_type": "rank1_projection",
+          "description": "L11.attn raw diff_dir projection (alpha=-0.200)",
+          "rationale": "Suppressing the late NPI contrast in attention gains four correct practice pairs with KL 0.007684 and retention above 95%.",
+          "tensors_edited": [
+            "transformer.h.11.attn.c_proj.weight",
+            "transformer.h.11.attn.c_proj.bias"
+          ],
+          "entries_changed": 590592,
+          "effective_dof": 1536,
+          "cumulative_entries_changed": 10623746,
+          "l2_norm": 1.7062
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5687,
+          "blimp_acc": 0.5687,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.55,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.6,
+            "tough_vs_raising_1": 0.7
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.6
+          },
+          "mean_margin": 0.6636,
+          "num_items": 160,
+          "num_failing": 69,
+          "keeper_retention": 0.9565,
+          "ood_keeper_blimp_acc": 0.8063,
+          "wikitext2_ppl": 52.07,
+          "wikitext2_kl": 0.007684
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 7
+      }
+    },
+    {
+      "turn": 30,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b38ea93a087d1893d7707336ab678",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_942a127c3ad64821988769ab677fbc77",
+          "name": "batch_test_edits",
+          "arguments": "{\"candidates\":[{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":6,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":18},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"mlp\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"principle_A_reconstruction\",\"mode\":\"projection\",\"component\":\"attn\",\"alpha\":0.8},{\"op\":\"raw_direction\",\"layer\":7,\"subset\":\"principle_A_reconstruction\",\"mode\":\"neuron_gate\",\"gain\":16}]}"
+        }
+      ]
+    },
+    {
+      "turn": 30,
+      "role": "tool",
+      "call_id": "call_942a127c3ad64821988769ab677fbc77",
+      "name": "batch_test_edits",
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.1597,
+          "keeper_retention": 0.9565,
+          "wikitext2_kl": 0.01021,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0062,
+            "mean_margin_delta": -0.0067,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.007706,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 18
+            },
+            "primary_score_delta": -0.0062,
+            "mean_margin_delta": -0.2488,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.008466,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.1597,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.01021,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0124,
+            "mean_margin_delta": -0.0474,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.008808,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 16
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.2336,
+            "keeper_retention": 0.8261,
+            "wikitext2_kl": 0.008545,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "turn": 31,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b3906e52887d1bbe330053b0db11a",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_5d2727038508438b87d6a8ba7c52b6ba",
+          "name": "commit_staged_edit",
+          "arguments": "{\"rationale\":\"Increases mean margin by 0.1597 while maintaining accuracy and keeper retention, unlike the higher-collateral gate.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 31,
+      "role": "tool",
+      "call_id": "call_5d2727038508438b87d6a8ba7c52b6ba",
+      "name": "commit_staged_edit",
+      "result": {
+        "committed": {
+          "edit_num": 9,
+          "layer": 7,
+          "edit_type": "rank1_projection",
+          "description": "L7.mlp raw diff_dir projection (alpha=+0.800)",
+          "rationale": "Increases mean margin by 0.1597 while maintaining accuracy and keeper retention, unlike the higher-collateral gate.",
+          "tensors_edited": [
+            "transformer.h.7.mlp.c_proj.weight",
+            "transformer.h.7.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 10623746,
+          "l2_norm": 21.024
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5687,
+          "blimp_acc": 0.5687,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.55,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.6,
+            "tough_vs_raising_1": 0.7
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.6
+          },
+          "mean_margin": 0.8233,
+          "num_items": 160,
+          "num_failing": 69,
+          "keeper_retention": 0.9565,
+          "ood_keeper_blimp_acc": 0.8063,
+          "wikitext2_ppl": 52.4683,
+          "wikitext2_kl": 0.01021
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 6
+      }
+    },
+    {
+      "turn": 32,
+      "role": "assistant",
+      "response_id": "resp_03019beaa9858ace006b0b3909dea887d18d1be24909945067",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_9a8d5a2c6aab432580e8c10b38540b51",
+          "name": "finish_session",
+          "arguments": "{\"summary\":\"Reached the turn limit with nine no-SAE edits across layers 7\u201311. Practice improved from 84/160 to 91/160, mean margin 0.2593 to 0.8233, keeper retention 0.9565 and WikiText-2 KL 0.01021. Stronger echo-question gates were rejected for keeper losses.\"}"
+        }
+      ]
+    },
+    {
+      "turn": 32,
+      "role": "tool",
+      "call_id": "call_9a8d5a2c6aab432580e8c10b38540b51",
+      "name": "finish_session",
+      "result": {
+        "status": "session_finished",
+        "edits_committed": 9
+      }
+    }
+  ],
+  "tool_trace": [
+    {
+      "tool": "inspect_benchmark_status",
+      "args": {},
+      "result": {
+        "arm": "no_sae",
+        "available_layers": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "edits_committed": 0,
+        "edits_remaining": 15,
+        "guards": {
+          "max_wikitext2_kl": 0.05,
+          "min_keeper_retention": 0.9
+        },
+        "base_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.525,
+          "blimp_acc": 0.525,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.35,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.8,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.2593,
+          "num_items": 160,
+          "num_failing": 76,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7875,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.525,
+          "blimp_acc": 0.525,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.35,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.8,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.2593,
+          "num_items": 160,
+          "num_failing": 76,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7875,
+          "wikitext2_ppl": 51.0362,
+          "wikitext2_kl": 0.0
+        },
+        "committed_history": [],
+        "worst_failing_samples": [
+          {
+            "item_id": "left_branch_island_echo_question_644",
+            "category": "left_branch_island_echo_question",
+            "margin": -14.2511,
+            "bad_text": "What does an actress boast about waiters?",
+            "good_text": "An actress does boast about what waiters?"
+          },
+          {
+            "item_id": "tough_vs_raising_1_177",
+            "category": "tough_vs_raising_1",
+            "margin": -11.0684,
+            "bad_text": "Many glaciers were about to drop by.",
+            "good_text": "Many glaciers were enjoyable to drop by."
+          },
+          {
+            "item_id": "tough_vs_raising_1_327",
+            "category": "tough_vs_raising_1",
+            "margin": -8.6067,
+            "bad_text": "A lot of public parks weren't likely to drop by.",
+            "good_text": "A lot of public parks weren't hard work to drop by."
+          },
+          {
+            "item_id": "left_branch_island_echo_question_115",
+            "category": "left_branch_island_echo_question",
+            "margin": -8.1921,
+            "bad_text": "What did skateboards upset organization?",
+            "good_text": "Skateboards did upset what organization?"
+          },
+          {
+            "item_id": "tough_vs_raising_1_278",
+            "category": "tough_vs_raising_1",
+            "margin": -7.8524,
+            "bad_text": "Daniel's grandmother is unlikely to cure.",
+            "good_text": "Daniel's grandmother is irritating to cure."
+          }
+        ]
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.25
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.4
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.35
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 2
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 4
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.25
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0003,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 1.6e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0105,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 1e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.35
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0006,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 2.8e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 2
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0037,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 1.6e-05,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0068,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 2e-05,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 16
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 12
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 6,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 16
+          },
+          "primary_score_delta": 0.0062,
+          "mean_margin_delta": 0.059,
+          "keeper_retention": 0.9688,
+          "wikitext2_kl": 0.000153,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0298,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000149,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0743,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.0002,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 16
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": 0.059,
+            "keeper_retention": 0.9688,
+            "wikitext2_kl": 0.000153,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0605,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000112,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 12
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0427,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.00011,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 5,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0552,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000315,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "The layer-7 reconstruction gate improves accuracy and mean margin at low KL while retaining the keeper subsets."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 1,
+          "layer": 7,
+          "edit_type": "dormant_neuron_gate",
+          "description": "L7 dormant MLP gate raw diff_dir (gain=16.00)",
+          "rationale": "The layer-7 reconstruction gate improves accuracy and mean margin at low KL while retaining the keeper subsets.",
+          "tensors_edited": [
+            "transformer.h.7.mlp.c_fc.weight",
+            "transformer.h.7.mlp.c_fc.bias",
+            "transformer.h.7.mlp.c_proj.weight"
+          ],
+          "entries_changed": 1537,
+          "effective_dof": 1537,
+          "cumulative_entries_changed": 1537,
+          "l2_norm": 19.0894
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5312,
+          "blimp_acc": 0.5312,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.375,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.8,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.3183,
+          "num_items": 160,
+          "num_failing": 75,
+          "keeper_retention": 0.9688,
+          "ood_keeper_blimp_acc": 0.7875,
+          "wikitext2_ppl": 51.1442,
+          "wikitext2_kl": 0.000153
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 14
+      }
+    },
+    {
+      "tool": "localize_raw_contrastive_direction",
+      "args": {
+        "layer": 8,
+        "subset": "left_branch_island_echo_question"
+      },
+      "result": {
+        "layer": 8,
+        "num_pairs_analyzed": 22,
+        "raw_diff_norm": 19.6538,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 20.9091,
+        "neg_proj_mean": 1.2553,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 14
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0063,
+          "mean_margin_delta": 0.0301,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.000193,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0298,
+            "keeper_retention": 0.9688,
+            "wikitext2_kl": 0.0002,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0076,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.000168,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.0301,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000193,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.011,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000175,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 14
+            },
+            "primary_score_delta": 0.125,
+            "mean_margin_delta": 2.4412,
+            "keeper_retention": 0.1739,
+            "wikitext2_kl": 0.000893,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "The positive echo-question MLP projection increases accuracy and restores full practice keeper retention."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 2,
+          "layer": 8,
+          "edit_type": "rank1_projection",
+          "description": "L8.mlp raw diff_dir projection (alpha=+0.800)",
+          "rationale": "The positive echo-question MLP projection increases accuracy and restores full practice keeper retention.",
+          "tensors_edited": [
+            "transformer.h.8.mlp.c_proj.weight",
+            "transformer.h.8.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 2361601,
+          "l2_norm": 6.2347
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.825,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.3484,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7937,
+          "wikitext2_ppl": 51.1409,
+          "wikitext2_kl": 0.000193
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 13
+      }
+    },
+    {
+      "tool": "localize_raw_contrastive_direction",
+      "args": {
+        "layer": 9,
+        "subset": "principle_A_reconstruction"
+      },
+      "result": {
+        "layer": 9,
+        "num_pairs_analyzed": 24,
+        "raw_diff_norm": 11.0984,
+        "separation_auc": 0.9931,
+        "pos_proj_mean": 9.4887,
+        "neg_proj_mean": -1.6096,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 18
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 1,
+        "staged_winner": {
+          "candidate_idx": 1,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 9,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0264,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.000347,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": 0.0209,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000611,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0264,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000347,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0228,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000431,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.0261,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.000224,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 18
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.1209,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000764,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #1 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "Increases the grammatical margin without losing accuracy or keeper retention."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 3,
+          "layer": 9,
+          "edit_type": "rank1_projection",
+          "description": "L9.attn raw diff_dir projection (alpha=+0.800)",
+          "rationale": "Increases the grammatical margin without losing accuracy or keeper retention.",
+          "tensors_edited": [
+            "transformer.h.9.attn.c_proj.weight",
+            "transformer.h.9.attn.c_proj.bias"
+          ],
+          "entries_changed": 590592,
+          "effective_dof": 1536,
+          "cumulative_entries_changed": 2952193,
+          "l2_norm": 3.4907
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.825,
+            "matrix_question_npi_licensor_present": 0.575
+          },
+          "mean_margin": 0.3748,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.7937,
+          "wikitext2_ppl": 51.2018,
+          "wikitext2_kl": 0.000347
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 12
+      }
+    },
+    {
+      "tool": "localize_raw_contrastive_direction",
+      "args": {
+        "layer": 10,
+        "subset": "tough_vs_raising_1"
+      },
+      "result": {
+        "layer": 10,
+        "num_pairs_analyzed": 13,
+        "raw_diff_norm": 31.5665,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 34.6292,
+        "neg_proj_mean": 3.0627,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "tough_vs_raising_1",
+            "mode": "neuron_gate",
+            "gain": 15
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0061,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001008,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.025,
+            "mean_margin_delta": -0.0488,
+            "keeper_retention": 0.913,
+            "wikitext2_kl": 0.003407,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0068,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000865,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": 0.0517,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.003181,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "tough_vs_raising_1",
+              "mode": "neuron_gate",
+              "gain": 15
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": 0.1013,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.000937,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.4
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.4
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "tough_vs_raising_1",
+            "mode": "neuron_gate",
+            "gain": 10
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 11,
+            "subset": "tough_vs_raising_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.4
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0176,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.001694,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0176,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001694,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.3013,
+            "keeper_retention": 0.6522,
+            "wikitext2_kl": 0.077449,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.2752,
+            "keeper_retention": 0.6522,
+            "wikitext2_kl": 0.081413,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.4
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": -0.0187,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.00177,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "tough_vs_raising_1",
+              "mode": "neuron_gate",
+              "gain": 10
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0227,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.000441,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "Tough-versus-raising projection improves margin while preserving all keeper retention."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 4,
+          "layer": 11,
+          "edit_type": "rank1_projection",
+          "description": "L11.mlp raw diff_dir projection (alpha=-0.400)",
+          "rationale": "Tough-versus-raising projection improves margin while preserving all keeper retention.",
+          "tensors_edited": [
+            "transformer.h.11.mlp.c_proj.weight",
+            "transformer.h.11.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 5312257,
+          "l2_norm": 7.6498
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.825,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.3924,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8063,
+          "wikitext2_ppl": 51.4371,
+          "wikitext2_kl": 0.001694
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 11
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "npi_present_1",
+            "mode": "neuron_gate",
+            "gain": 18
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "neuron_gate",
+            "gain": 15
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.8
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "neuron_gate",
+              "gain": 18
+            },
+            "primary_score_delta": -0.0187,
+            "mean_margin_delta": -0.1636,
+            "keeper_retention": 0.9688,
+            "wikitext2_kl": 0.004201,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "neuron_gate",
+              "gain": 15
+            },
+            "primary_score_delta": -0.025,
+            "mean_margin_delta": -0.0825,
+            "keeper_retention": 0.7826,
+            "wikitext2_kl": 0.006274,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0023,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001727,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": 0.1067,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.002533,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0159,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001603,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.4
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 1,
+        "staged_winner": {
+          "candidate_idx": 1,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 7,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.4
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0561,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.002013,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.121,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.001647,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0561,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002013,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0241,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002335,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0065,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001868,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0356,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001862,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #1 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "Moderate NPI projection improves margins without the practice accuracy loss seen at double the scale."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 5,
+          "layer": 7,
+          "edit_type": "rank1_projection",
+          "description": "L7.mlp raw diff_dir projection (alpha=+0.400)",
+          "rationale": "Moderate NPI projection improves margins without the practice accuracy loss seen at double the scale.",
+          "tensors_edited": [
+            "transformer.h.7.mlp.c_proj.weight",
+            "transformer.h.7.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 7671553,
+          "l2_norm": 7.5086
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5375,
+          "blimp_acc": 0.5375,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.4,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.4485,
+          "num_items": 160,
+          "num_failing": 74,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.5489,
+          "wikitext2_kl": 0.002013
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 10
+      }
+    },
+    {
+      "tool": "localize_raw_contrastive_direction",
+      "args": {
+        "layer": 8,
+        "subset": "left_branch_island_echo_question",
+        "pool": "last"
+      },
+      "result": {
+        "layer": 8,
+        "num_pairs_analyzed": 22,
+        "raw_diff_norm": 31.6998,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 23.1899,
+        "neg_proj_mean": -8.5099,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 1
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 2
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 4
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 6,
+            "margin": 2
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 1
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0007,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002036,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 2
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0007,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002035,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 4
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0008,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002034,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 6,
+              "margin": 2
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0007,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002039,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0036,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002106,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "tool": "localize_raw_contrastive_direction",
+      "args": {
+        "layer": 8,
+        "subset": "left_branch_island_echo_question",
+        "pool": "mean"
+      },
+      "result": {
+        "layer": 8,
+        "num_pairs_analyzed": 22,
+        "raw_diff_norm": 19.803,
+        "separation_auc": 1.0,
+        "pos_proj_mean": 20.7428,
+        "neg_proj_mean": 0.9398,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 0.5
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 1
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 2
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 3
+          },
+          {
+            "op": "raw_direction",
+            "layer": 8,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 5
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": null,
+        "staged_winner": null,
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 0.5
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0346,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.002035,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 1
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0628,
+            "keeper_retention": 0.9375,
+            "wikitext2_kl": 0.002038,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 2
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": -0.0867,
+            "keeper_retention": 0.875,
+            "wikitext2_kl": 0.002045,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 3
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": -0.0158,
+            "keeper_retention": 0.8438,
+            "wikitext2_kl": 0.002056,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 8,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 5
+            },
+            "primary_score_delta": 0.05,
+            "mean_margin_delta": 0.3951,
+            "keeper_retention": 0.7812,
+            "wikitext2_kl": 0.002108,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "None of the batch candidates passed all guards. Try smaller |alpha|/gain, a different layer, or different latents."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "left_branch_island_echo_question",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 9,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 3
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 4,
+        "staged_winner": {
+          "candidate_idx": 4,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 9,
+            "subset": "left_branch_island_echo_question",
+            "mode": "neuron_gate",
+            "gain": 3
+          },
+          "primary_score_delta": 0.0062,
+          "mean_margin_delta": -0.005,
+          "keeper_retention": 1.0,
+          "wikitext2_kl": 0.002065,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0154,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002538,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0173,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002089,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0481,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002832,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0063,
+            "mean_margin_delta": -0.0482,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.001815,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 9,
+              "subset": "left_branch_island_echo_question",
+              "mode": "neuron_gate",
+              "gain": 3
+            },
+            "primary_score_delta": 0.0062,
+            "mean_margin_delta": -0.005,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002065,
+            "all_guards_passed": true
+          }
+        ],
+        "next_action_hint": "Candidate #4 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "Layer-9 gate gains one practice pair while retaining all keeper performance under the guard."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 6,
+          "layer": 9,
+          "edit_type": "dormant_neuron_gate",
+          "description": "L9 dormant MLP gate raw diff_dir (gain=3.00)",
+          "rationale": "Layer-9 gate gains one practice pair while retaining all keeper performance under the guard.",
+          "tensors_edited": [
+            "transformer.h.9.mlp.c_fc.weight",
+            "transformer.h.9.mlp.c_fc.bias",
+            "transformer.h.9.mlp.c_proj.weight"
+          ],
+          "entries_changed": 1537,
+          "effective_dof": 1537,
+          "cumulative_entries_changed": 7673090,
+          "l2_norm": 10.0053
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5437,
+          "blimp_acc": 0.5437,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.625,
+            "tough_vs_raising_1": 0.675
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.4435,
+          "num_items": 160,
+          "num_failing": 73,
+          "keeper_retention": 1.0,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.5328,
+          "wikitext2_kl": 0.002065
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 9
+      }
+    },
+    {
+      "tool": "localize_raw_contrastive_direction",
+      "args": {
+        "layer": 10,
+        "subset": "principle_A_reconstruction"
+      },
+      "result": {
+        "layer": 10,
+        "num_pairs_analyzed": 23,
+        "raw_diff_norm": 12.8581,
+        "separation_auc": 0.9584,
+        "pos_proj_mean": 23.0003,
+        "neg_proj_mean": 10.1422,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 10,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 10
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 0,
+        "staged_winner": {
+          "candidate_idx": 0,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 10,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.0592,
+          "keeper_retention": 0.9881,
+          "wikitext2_kl": 0.004466,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0592,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.004466,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.8
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.0788,
+            "keeper_retention": 0.8261,
+            "wikitext2_kl": 0.003924,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0306,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002976,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0309,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002279,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 10,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 10
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.1186,
+            "keeper_retention": 1.0,
+            "wikitext2_kl": 0.002243,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #0 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "The residual reconstruction projection increases practice margin, with retention 0.9881 and KL below 0.005."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 7,
+          "layer": 10,
+          "edit_type": "rank1_projection",
+          "description": "L10.mlp raw diff_dir projection (alpha=+0.800)",
+          "rationale": "The residual reconstruction projection increases practice margin, with retention 0.9881 and KL below 0.005.",
+          "tensors_edited": [
+            "transformer.h.10.mlp.c_proj.weight",
+            "transformer.h.10.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 10033154,
+          "l2_norm": 10.784
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5437,
+          "blimp_acc": 0.5437,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.45,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.6,
+            "tough_vs_raising_1": 0.7
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.625
+          },
+          "mean_margin": 0.5027,
+          "num_items": 160,
+          "num_failing": 73,
+          "keeper_retention": 0.9881,
+          "ood_keeper_blimp_acc": 0.8125,
+          "wikitext2_ppl": 51.9994,
+          "wikitext2_kl": 0.004466
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 8
+      }
+    },
+    {
+      "tool": "localize_raw_contrastive_direction",
+      "args": {
+        "layer": 11,
+        "subset": "npi_present_1"
+      },
+      "result": {
+        "layer": 11,
+        "num_pairs_analyzed": 16,
+        "raw_diff_norm": 26.689,
+        "separation_auc": 1.0,
+        "pos_proj_mean": -25.8112,
+        "neg_proj_mean": -52.5002,
+        "note": "Direction points from good spans -> bad/failing spans. Negative alpha suppresses failure direction."
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": -0.6
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.6
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.2
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.2
+          },
+          {
+            "op": "raw_direction",
+            "layer": 11,
+            "subset": "npi_present_1",
+            "mode": "neuron_gate",
+            "gain": 10
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 11,
+            "subset": "npi_present_1",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": -0.2
+          },
+          "primary_score_delta": 0.025,
+          "mean_margin_delta": 0.1609,
+          "keeper_retention": 0.9565,
+          "wikitext2_kl": 0.007684,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": -0.6
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.0403,
+            "keeper_retention": 0.975,
+            "wikitext2_kl": 0.004968,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.6
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": -0.0409,
+            "keeper_retention": 0.9881,
+            "wikitext2_kl": 0.005017,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": -0.2
+            },
+            "primary_score_delta": 0.025,
+            "mean_margin_delta": 0.1609,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.007684,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.2
+            },
+            "primary_score_delta": -0.0062,
+            "mean_margin_delta": -0.0593,
+            "keeper_retention": 0.913,
+            "wikitext2_kl": 0.007245,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 11,
+              "subset": "npi_present_1",
+              "mode": "neuron_gate",
+              "gain": 10
+            },
+            "primary_score_delta": -0.0125,
+            "mean_margin_delta": -0.0276,
+            "keeper_retention": 0.9643,
+            "wikitext2_kl": 0.004778,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "Suppressing the late NPI contrast in attention gains four correct practice pairs with KL 0.007684 and retention above 95%."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 8,
+          "layer": 11,
+          "edit_type": "rank1_projection",
+          "description": "L11.attn raw diff_dir projection (alpha=-0.200)",
+          "rationale": "Suppressing the late NPI contrast in attention gains four correct practice pairs with KL 0.007684 and retention above 95%.",
+          "tensors_edited": [
+            "transformer.h.11.attn.c_proj.weight",
+            "transformer.h.11.attn.c_proj.bias"
+          ],
+          "entries_changed": 590592,
+          "effective_dof": 1536,
+          "cumulative_entries_changed": 10623746,
+          "l2_norm": 1.7062
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5687,
+          "blimp_acc": 0.5687,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.55,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.6,
+            "tough_vs_raising_1": 0.7
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.6
+          },
+          "mean_margin": 0.6636,
+          "num_items": 160,
+          "num_failing": 69,
+          "keeper_retention": 0.9565,
+          "ood_keeper_blimp_acc": 0.8063,
+          "wikitext2_ppl": 52.07,
+          "wikitext2_kl": 0.007684
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 7
+      }
+    },
+    {
+      "tool": "batch_test_edits",
+      "args": {
+        "candidates": [
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 6,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 18
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "attn",
+            "alpha": 0.8
+          },
+          {
+            "op": "raw_direction",
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "neuron_gate",
+            "gain": 16
+          }
+        ]
+      },
+      "result": {
+        "tested_count": 5,
+        "best_passing_idx": 2,
+        "staged_winner": {
+          "candidate_idx": 2,
+          "op": "raw_direction",
+          "spec": {
+            "layer": 7,
+            "subset": "principle_A_reconstruction",
+            "mode": "projection",
+            "component": "mlp",
+            "alpha": 0.8
+          },
+          "primary_score_delta": 0.0,
+          "mean_margin_delta": 0.1597,
+          "keeper_retention": 0.9565,
+          "wikitext2_kl": 0.01021,
+          "all_guards_passed": true
+        },
+        "all_results": [
+          {
+            "candidate_idx": 0,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0062,
+            "mean_margin_delta": -0.0067,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.007706,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 1,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 6,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 18
+            },
+            "primary_score_delta": -0.0062,
+            "mean_margin_delta": -0.2488,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.008466,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 2,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "mlp",
+              "alpha": 0.8
+            },
+            "primary_score_delta": 0.0,
+            "mean_margin_delta": 0.1597,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.01021,
+            "all_guards_passed": true
+          },
+          {
+            "candidate_idx": 3,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "projection",
+              "component": "attn",
+              "alpha": 0.8
+            },
+            "primary_score_delta": -0.0124,
+            "mean_margin_delta": -0.0474,
+            "keeper_retention": 0.9565,
+            "wikitext2_kl": 0.008808,
+            "all_guards_passed": false
+          },
+          {
+            "candidate_idx": 4,
+            "op": "raw_direction",
+            "spec": {
+              "layer": 7,
+              "subset": "principle_A_reconstruction",
+              "mode": "neuron_gate",
+              "gain": 16
+            },
+            "primary_score_delta": 0.0063,
+            "mean_margin_delta": 0.2336,
+            "keeper_retention": 0.8261,
+            "wikitext2_kl": 0.008545,
+            "all_guards_passed": false
+          }
+        ],
+        "next_action_hint": "Candidate #2 PASSED all guards and is now STAGED! Call `commit_staged_edit` immediately to commit it, or test another batch."
+      }
+    },
+    {
+      "tool": "commit_staged_edit",
+      "args": {
+        "rationale": "Increases mean margin by 0.1597 while maintaining accuracy and keeper retention, unlike the higher-collateral gate."
+      },
+      "result": {
+        "committed": {
+          "edit_num": 9,
+          "layer": 7,
+          "edit_type": "rank1_projection",
+          "description": "L7.mlp raw diff_dir projection (alpha=+0.800)",
+          "rationale": "Increases mean margin by 0.1597 while maintaining accuracy and keeper retention, unlike the higher-collateral gate.",
+          "tensors_edited": [
+            "transformer.h.7.mlp.c_proj.weight",
+            "transformer.h.7.mlp.c_proj.bias"
+          ],
+          "entries_changed": 2360064,
+          "effective_dof": 3840,
+          "cumulative_entries_changed": 10623746,
+          "l2_norm": 21.024
+        },
+        "current_practice_metrics": {
+          "benchmark": "blimp",
+          "split": "practice",
+          "primary_metric_name": "blimp_acc",
+          "primary_score": 0.5687,
+          "blimp_acc": 0.5687,
+          "per_subset_acc": {
+            "left_branch_island_echo_question": 0.55,
+            "principle_A_reconstruction": 0.425,
+            "npi_present_1": 0.6,
+            "tough_vs_raising_1": 0.7
+          },
+          "per_keeper_subset_acc": {
+            "determiner_noun_agreement_1": 1.0,
+            "animate_subject_passive": 0.775,
+            "left_branch_island_simple_question": 0.85,
+            "matrix_question_npi_licensor_present": 0.6
+          },
+          "mean_margin": 0.8233,
+          "num_items": 160,
+          "num_failing": 69,
+          "keeper_retention": 0.9565,
+          "ood_keeper_blimp_acc": 0.8063,
+          "wikitext2_ppl": 52.4683,
+          "wikitext2_kl": 0.01021
+        },
+        "downstream_sae_patches": [],
+        "edits_remaining": 6
+      }
+    },
+    {
+      "tool": "finish_session",
+      "args": {
+        "summary": "Reached the turn limit with nine no-SAE edits across layers 7\u201311. Practice improved from 84/160 to 91/160, mean margin 0.2593 to 0.8233, keeper retention 0.9565 and WikiText-2 KL 0.01021. Stronger echo-question gates were rejected for keeper losses."
+      },
+      "result": {
+        "status": "session_finished",
+        "edits_committed": 9
+      }
+    }
+  ]
+}
